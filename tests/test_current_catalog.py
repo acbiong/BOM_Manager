@@ -112,7 +112,7 @@ class CurrentCatalogTests(unittest.TestCase):
    self.change_quantity(self.m,self.r,12)
    self.assertTrue(w.refresh_action.isEnabled());self.assertFalse(w.export_action.isEnabled())
    w.refresh_external()
-   self.assertEqual(w.root_item.child(0).text(4),'local draft')
+   self.assertEqual(w.root_item.child(0).text(5),'local draft')
    self.assertEqual(w.root_item.child(0).child(0).text(1),'12')
    self.assertTrue(w.save_action.isEnabled())
   finally:w.dirty=False;w.close()

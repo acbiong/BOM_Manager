@@ -30,7 +30,7 @@ class PromoteAlternateTests(unittest.TestCase):
     def choose(menu,*args):return next(a for a in menu.actions() if a.text()=='切换成主物料')
     with patch.object(w.alt_table,'rowAt',return_value=1),patch.object(QMenu,'exec_',choose):w.alternate_menu(QPoint())
     new=w.tree.currentItem();self.assertEqual(new.data(0,Qt.UserRole)['material_id'],ids['NEW'])
-    self.assertTrue(old.data(0,Qt.UserRole)['_deleted']);self.assertEqual(new.text(1),'4.5');self.assertEqual(new.text(3),'P');self.assertEqual(new.text(4),'备注\n第二行')
+    self.assertTrue(old.data(0,Qt.UserRole)['_deleted']);self.assertEqual(new.text(1),'4.5');self.assertEqual(new.text(3),'P');self.assertEqual(new.text(5),'备注\n第二行')
     self.assertEqual(w.alternate_ids(new),[ids[c] for c in ('ALT','OLD','EXTRA')])
     self.assertEqual(new.child(0).data(0,Qt.UserRole)['material_id'],ids['CHILD'])
     self.assertEqual(s.bom(ids['R'])[0]['material_id'],ids['OLD'])

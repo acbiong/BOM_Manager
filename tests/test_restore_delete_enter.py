@@ -24,10 +24,10 @@ class RestoreEnterTests(unittest.TestCase):
     parent=w.root_item.child(0);child=parent.child(0);w.show_item_info(parent);w.fields['remark'].setText('保留备注');w._alternate_edits[w.alternate_key(parent)]=[a]
     w.remove_relation(child);w.remove_relation(parent);w.restore_relation(parent)
     self.assertFalse(parent.data(0,Qt.UserRole)['_deleted']);self.assertTrue(child.data(0,Qt.UserRole)['_deleted'])
-    w.restore_relation(child);self.assertFalse(child.font(0).strikeOut());self.assertEqual(parent.text(4),'保留备注');self.assertEqual(w.alternate_ids(parent),[a]);self.assertEqual(w._deleted_relations,set())
+    w.restore_relation(child);self.assertFalse(child.font(0).strikeOut());self.assertEqual(parent.text(5),'保留备注');self.assertEqual(w.alternate_ids(parent),[a]);self.assertEqual(w._deleted_relations,set())
     w.remove_relation(parent);w.restore_relation(child);self.assertFalse(parent.data(0,Qt.UserRole)['_deleted'])
     with patch.object(QMessageBox,'information'):self.assertTrue(w.save())
-    self.assertEqual(w.root_item.child(0).text(4),'保留备注');self.assertEqual(w.root_item.child(0).childCount(),1)
+    self.assertEqual(w.root_item.child(0).text(5),'保留备注');self.assertEqual(w.root_item.child(0).childCount(),1)
    finally:w.dirty=False;w.close();db.close()
  def test_enter_selects_first_match_without_accepting_and_skips_disabled(self):
   def exercise(dialog):

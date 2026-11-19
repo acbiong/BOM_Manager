@@ -585,12 +585,12 @@
     ]
   },
   "action_bom_open": {
-    "window": "Mobius FDA 智能仿生腿 BOM管理系统",
+    "window": "Mobius Lite CE 智能仿生腿 BOM管理系统",
     "target": [
-      164,
+      154,
       59,
       142,
-      37
+      54
     ],
     "size": [
       1100,
@@ -598,7 +598,7 @@
     ]
   },
   "action_bom_select": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       48,
       102,
@@ -611,12 +611,12 @@
     ]
   },
   "action_bom_material_pending": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       530,
       159,
       227,
-      104
+      129
     ],
     "size": [
       800,
@@ -624,7 +624,7 @@
     ]
   },
   "action_bom_quantity": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       530,
       246,
@@ -637,7 +637,7 @@
     ]
   },
   "action_bom_position": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       530,
       347,
@@ -650,7 +650,7 @@
     ]
   },
   "action_bom_remark": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       530,
       479,
@@ -663,7 +663,7 @@
     ]
   },
   "action_bom_save": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       11,
       2,
@@ -676,7 +676,7 @@
     ]
   },
   "action_bom_undo": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       62,
       2,
@@ -689,7 +689,7 @@
     ]
   },
   "action_bom_redo": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 历史版本100",
+    "window": "BC3-0000790100 Mobius lite CE普惠医疗版假肢包装成品/BRN1/银色/钛合金/CE 历史版本100",
     "target": [
       113,
       2,

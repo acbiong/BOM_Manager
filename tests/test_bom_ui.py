@@ -25,6 +25,10 @@ class BomUiTests(unittest.TestCase):
   self.w=BomWindow(self.s,r)
  def tearDown(self):
   self.w.dirty=False; self.w.close(); self.db.conn.close(); self.tmp.cleanup()
+ def test_grade_column_between_position_and_remark(self):
+  self.assertEqual([self.w.tree.headerItem().text(c) for c in range(6)],['物料编码/名称','数量','单位','位置','物料等级','备注'])
+  node=self.w.root_item.child(0);data=dict(node.data(0,Qt.UserRole));data.update(grade='A',remark='备注内容');node.setData(0,Qt.UserRole,data)
+  self.w.refresh_styles();self.assertEqual(node.text(4),'A');self.assertEqual(node.text(5),'备注内容');self.assertEqual(node.textAlignment(4),int(Qt.AlignCenter))
  def test_material_update_refresh_and_quantity_cache(self):
   r,p,c,o,x=self.ids; parent=self.w.root_item.child(0)
   self.assertEqual(parent.text(1),'1')
@@ -419,7 +423,7 @@ class BomUiTests(unittest.TestCase):
   self.w.show_item_info(self.w.root_item.child(0).child(0)); self.w.fields['remark'].setText('尚未保存')
   self.s.save_bom(r,[]); self.w.refresh_external()
   self.assertEqual(self.w.root_item.child(0).child(0).data(0,Qt.UserRole)['remark'],'尚未保存')
-  self.assertEqual(self.w.root_item.child(0).child(0).text(4),'尚未保存\n有其他BOM更新导入此变更')
+  self.assertEqual(self.w.root_item.child(0).child(0).text(5),'尚未保存\n有其他BOM更新导入此变更')
   self.assertIn('冲突',self.w.statusBar().currentMessage()); self.assertTrue(self.w.dirty)
  def test_sku_menu_material_button_opens_existing_library(self):
   from ui.main_window import MainWindow
@@ -470,7 +474,7 @@ class BomUiTests(unittest.TestCase):
   self.w.fields['quantity'].setValue(5.4); self.w.fields['remark'].setText('真实修改备注')
   for column in range(self.w.tree.columnCount()):
    self.assertEqual(node.foreground(column).color(),QColor('#9a6700'))
-   self.assertEqual(node.font(column).bold(),column in (1,4))
+   self.assertEqual(node.font(column).bold(),column in (1,5))
   self.w.fields['quantity'].setValue(1.0); self.assertFalse(node.font(1).bold())
   self.w.fields['remark'].setText('')
   self.assertEqual(node.foreground(0).style(),Qt.NoBrush)
@@ -480,23 +484,23 @@ class BomUiTests(unittest.TestCase):
   rows[0]['quantity']=9.2; rows[0]['remark']='数据库真实备注'; self.s.save_bom(p,rows)
   self.w.refresh_external(); node=self.w.root_item.child(0).child(0)
   for column in range(self.w.tree.columnCount()):self.assertEqual(node.background(column).color(),QColor('#4a148c'))
-  self.assertIn('有其他BOM更新导入此变更',node.text(4)); self.assertTrue(self.w.save_action.isEnabled())
+  self.assertIn('有其他BOM更新导入此变更',node.text(5)); self.assertTrue(self.w.save_action.isEnabled())
   self.w.show_item_info(node); self.assertEqual(self.w.fields['remark'].text(),'数据库真实备注')
   self.w.fields['position'].setText('本地位置'); self.w.refresh_external(); self.w.refresh_external()
   node=self.w.root_item.child(0).child(0)
-  self.assertIn('有其他BOM更新导入此变更',node.text(4)); self.assertEqual(node.text(3),'本地位置')
+  self.assertIn('有其他BOM更新导入此变更',node.text(5)); self.assertEqual(node.text(3),'本地位置')
   self.assertEqual(node.background(0).color(),QColor('#4a148c')); self.assertEqual(node.foreground(0).color(),QColor('#9a6700'))
-  self.assertTrue(node.font(3).bold()); self.assertFalse(node.font(4).bold())
+  self.assertTrue(node.font(3).bold()); self.assertFalse(node.font(5).bold())
   with patch.object(QMessageBox,'information'):self.assertTrue(self.w.save())
   saved=self.s.bom(p)[0]; self.assertEqual(saved['remark'],'数据库真实备注'); self.assertEqual(saved['position'],'本地位置')
   node=self.w.root_item.child(0).child(0)
-  self.assertEqual(node.text(4),'数据库真实备注'); self.assert_level_background(node.background(0)); self.assertEqual(node.foreground(0).style(),Qt.NoBrush)
+  self.assertEqual(node.text(5),'数据库真实备注'); self.assert_level_background(node.background(0)); self.assertEqual(node.foreground(0).style(),Qt.NoBrush)
  def test_external_alternate_update_marks_owner_row_purple(self):
   from PyQt5.QtGui import QColor
   r,p,c,o,x=self.ids; rows=[dict(row) for row in self.s.bom(p)]; rows[0]['alternate_material_ids']=[o]
   self.s.save_bom(p,rows); self.w.refresh_external()
   node=self.w.root_item.child(0).child(0)
-  self.assertEqual(node.background(0).color(),QColor('#4a148c')); self.assertIn('有其他BOM更新导入此变更',node.text(4))
+  self.assertEqual(node.background(0).color(),QColor('#4a148c')); self.assertIn('有其他BOM更新导入此变更',node.text(5))
   with patch.object(QMessageBox,'information'):self.assertTrue(self.w.save())
   self.assertEqual(self.s.bom(p)[0]['remark'],'')
  def test_failed_save_keeps_delete_visuals(self):
@@ -509,7 +513,7 @@ class BomUiTests(unittest.TestCase):
   self.s.update_material(self.ids[0],dict(name='新的根名称',unit='pcs'))
   self.w.refresh_external()
   self.assertEqual(self.w.root_item.background(0).color(),QColor('#4a148c'))
-  self.assertIn('新的根名称',self.w.root_item.text(0)); self.assertIn('有其他BOM更新导入此变更',self.w.root_item.text(4))
+  self.assertIn('新的根名称',self.w.root_item.text(0)); self.assertIn('有其他BOM更新导入此变更',self.w.root_item.text(5))
  def test_unsaved_added_material_imports_external_updates_with_colors(self):
   from PyQt5.QtGui import QColor
   r,p,c,o,x=self.ids
@@ -574,16 +578,16 @@ class BomUiTests(unittest.TestCase):
   saved_parent=self.w.root_item.child(0); draft=self.w.root_item.child(1)
   for node in (saved_parent.child(0),draft.child(0).child(0)):
    for column in range(self.w.tree.columnCount()):self.assertEqual(node.background(column).color(),QColor('#4a148c'))
-   self.assertIn('有其他BOM更新导入此变更',node.text(4))
+   self.assertIn('有其他BOM更新导入此变更',node.text(5))
   for node in (self.w.root_item,saved_parent,draft,draft.child(0)):
    for column in range(self.w.tree.columnCount()):self.assert_level_background(node.background(column))
-   self.assertNotIn('有其他BOM更新导入此变更',node.text(4))
+   self.assertNotIn('有其他BOM更新导入此变更',node.text(5))
   self.assertEqual(draft.child(0).child(0).text(1),'7.4')
   self.assertEqual(draft.child(0).child(0).foreground(0).color(),QColor('green'))
   with patch.object(QMessageBox,'information'):self.assertTrue(self.w.save())
   for node in self.w.by.values():
    self.assert_level_background(node.background(0))
-   self.assertNotIn('有其他BOM更新导入此变更',node.text(4))
+   self.assertNotIn('有其他BOM更新导入此变更',node.text(5))
   self.assertTrue(all(row['remark']=='' for row in self.s.bom(r)))
  def test_external_deleted_locally_edited_subtree_keeps_purple_note(self):
   from PyQt5.QtGui import QColor
@@ -593,7 +597,7 @@ class BomUiTests(unittest.TestCase):
   parent=self.w.root_item.child(0); child=parent.child(0)
   for node in (parent,child):
    self.assertEqual(node.background(0).color(),QColor('#4a148c'))
-   self.assertIn('有其他BOM更新导入此变更',node.text(4))
+   self.assertIn('有其他BOM更新导入此变更',node.text(5))
   self.assertEqual(child.foreground(0).color(),QColor('#9a6700'))
   self.w.show_item_info(child); self.assertEqual(self.w.fields['remark'].text(),'保留本地备注')
  def test_external_highlight_does_not_spread_to_unchanged_siblings(self):
@@ -604,7 +608,7 @@ class BomUiTests(unittest.TestCase):
   self.w.refresh_external(); self.w.refresh_external()
   sibling=self.w.root_item.child(1)
   for column in range(self.w.tree.columnCount()):self.assert_level_background(sibling.background(column))
-  self.assertEqual(sibling.text(4),'')
+  self.assertEqual(sibling.text(5),'')
  def test_changed_material_highlights_descendants_only(self):
   from PyQt5.QtGui import QColor
   r,p,c,o,x=self.ids
@@ -614,10 +618,10 @@ class BomUiTests(unittest.TestCase):
   parent=self.w.root_item.child(0); child=parent.child(0)
   for node in (parent,child):
    for column in range(self.w.tree.columnCount()):self.assertEqual(node.background(column).color(),QColor('#4a148c'))
-   self.assertIn('有其他BOM更新导入此变更',node.text(4))
+   self.assertIn('有其他BOM更新导入此变更',node.text(5))
   self.assertEqual(child.foreground(0).color(),QColor('#9a6700'))
   for node in (self.w.root_item,self.w.root_item.child(1)):
-   self.assert_level_background(node.background(0)); self.assertEqual(node.text(4),'')
+   self.assert_level_background(node.background(0)); self.assertEqual(node.text(5),'')
   with patch.object(QMessageBox,'information'):self.assertTrue(self.w.save())
   for node in self.w.by.values():self.assert_level_background(node.background(0))
   self.assertEqual(self.s.bom(p)[0]['remark'],'本地备注')
@@ -628,11 +632,11 @@ class BomUiTests(unittest.TestCase):
   self.w.refresh_external(); parent=self.w.root_item.child(0)
   self.assertEqual(parent.child(1).background(0).color(),QColor('#4a148c'))
   for node in (self.w.root_item,parent,parent.child(0)):
-   self.assert_level_background(node.background(0)); self.assertEqual(node.text(4),'')
+   self.assert_level_background(node.background(0)); self.assertEqual(node.text(5),'')
   self.s.save_bom(p,[dict(row) for row in self.s.bom(p) if row['material_id']==c]); self.w.refresh_external()
   parent=self.w.root_item.child(0); self.assertEqual(parent.childCount(),1)
   for node in (self.w.root_item,parent,parent.child(0)):
-   self.assert_level_background(node.background(0)); self.assertEqual(node.text(4),'')
+   self.assert_level_background(node.background(0)); self.assertEqual(node.text(5),'')
 
  def test_new_sibling_inserted_after_selection_and_persisted(self):
   r,p,c,o,x=self.ids

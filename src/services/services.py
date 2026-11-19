@@ -903,6 +903,8 @@ class Services:
   self.format_export_sheet(sheet,{'序号','单位','物料等级','M/P','是否存在BOM结构','是否为呆滞料','是否被最新历史版本使用'})
  def write_change_sheet(self,sheet,records):
   import re
+  from services.legacy_log_display import optimize
+  records=optimize(records,self.db.conn.execute('SELECT id,base_code,version FROM materials').fetchall())
   from domain.terminology import history_display_text
   sheet.append(['序号','变更日期','变更时间','变更物料编码','变更物料名称','变更类型','变更详细内容'])
   legacy_codes={}

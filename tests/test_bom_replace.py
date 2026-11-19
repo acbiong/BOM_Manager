@@ -33,7 +33,7 @@ class BomReplaceTests(unittest.TestCase):
     with patch.object(MaterialSelectionDialog,'getItem',return_value=('NEW1 NEW',True)):new=w.replace_material(old)
     self.assertEqual([w.root_item.child(i).data(0,Qt.UserRole)['material_id'] for i in range(3)],[ids[c] for c in ('OLD','NEW','LAST')])
     self.assertTrue(old.data(0,Qt.UserRole)['_deleted']);self.assertTrue(old.font(0).strikeOut());self.assertTrue(new.data(0,Qt.UserRole)['_added'])
-    self.assertEqual(new.text(1),'3.5');self.assertEqual(new.text(3),'位置A');self.assertEqual(new.text(4),'备注\n第二行');self.assertEqual(w.alternate_ids(new),[ids['ALT']]);self.assertEqual(w.alternate_ids(old),[ids['ALT']])
+    self.assertEqual(new.text(1),'3.5');self.assertEqual(new.text(3),'位置A');self.assertEqual(new.text(5),'备注\n第二行');self.assertEqual(w.alternate_ids(new),[ids['ALT']]);self.assertEqual(w.alternate_ids(old),[ids['ALT']])
     self.assertIs(w.tree.currentItem(),new);self.assertEqual(new.child(0).data(0,Qt.UserRole)['material_id'],ids['CHILD'])
     self.assertEqual(s.bom(ids['ROOT'])[0]['material_id'],ids['OLD'])
     with patch.object(QMessageBox,'information'),patch.object(QMessageBox,'warning') as warning:self.assertTrue(w.save());warning.assert_not_called()

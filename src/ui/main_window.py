@@ -1008,7 +1008,7 @@ class BomWindow(QMainWindow):
   if not QApplication.instance().property('bom_fusion_initialized'):
    apply_theme(bool(QApplication.instance().property('bom_dark_theme')))
   super().__init__(parent); self.setAttribute(Qt.WA_DeleteOnClose); self.svc=svc; self.root=root; self._material_edits={}; self._history_choices={}; self._history_parent_versions={}; self._history_decision_tokens={}; self.current_item=None; self._deleted_relations=set(); self._alternate_edits={}; self._external_paths=set(); self._draft_baselines={}; self._loading_fields=False; self._saving=False; self.notice=QLabel(''); self.notice.setStyleSheet('color:red'); WindowRefreshBus.subscribe(self.on_external_change); self.setWindowTitle('BOM管理'); self.resize(1200,700); self.dirty=False
-  self.tree=BomTreeWidget(); self.tree.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel); self.tree.itemClicked.connect(self.show_item_info); self.tree.setWordWrap(True); self.tree.setContextMenuPolicy(Qt.CustomContextMenu); self.tree.customContextMenuRequested.connect(self.context_menu); self.tree.setHeaderLabels(['物料编码/名称','数量','单位','位置','备注']); self.tree.setMinimumWidth(420)
+  self.tree=BomTreeWidget(); self.tree.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel); self.tree.itemClicked.connect(self.show_item_info); self.tree.setWordWrap(True); self.tree.setContextMenuPolicy(Qt.CustomContextMenu); self.tree.customContextMenuRequested.connect(self.context_menu); self.tree.setHeaderLabels(['物料编码/名称','数量','单位','位置','物料等级','备注']); self.tree.setMinimumWidth(420)
   from ui.bom_tree_layout import BomTreeColumns
   self.tree._bom_columns=BomTreeColumns(self.tree)
   self.closed.connect(self.tree._bom_columns.shutdown)
@@ -1236,7 +1236,7 @@ class BomWindow(QMainWindow):
     for _,node in self.expansion_nodes():
      data=dict(node.data(0,Qt.UserRole) or {})
      if data.get('material_id')==material_id:
-      data.update(dialog.data());node.setData(0,Qt.UserRole,data);node.setText(0,data['base_code']+data['version']+' '+data['name']);node.setText(2,data['unit'])
+      data.update(dialog.data());node.setData(0,Qt.UserRole,data);node.setText(0,data['base_code']+data['version']+' '+data['name']);node.setText(2,data['unit']);node.setText(4,data.get('grade',''))
     self.mark_dirty();self.show_item_info(item)
    else:self.svc.update_material(material_id,dialog.data())
   except Exception as error:show_operation_error(self,'保存失败',error)
@@ -1317,7 +1317,7 @@ class BomWindow(QMainWindow):
   for node in nodes:
    checkpoint()
    source=node['data'];pd=parent.data(0,Qt.UserRole) or {}
-   child=QTreeWidgetItem(parent,[f"{source['base_code']}{source['version']} {source['name']}",format_quantity(source['quantity']),source.get('unit',''),source.get('position',''),source.get('remark','')])
+   child=QTreeWidgetItem(parent,[f"{source['base_code']}{source['version']} {source['name']}",format_quantity(source['quantity']),source.get('unit',''),source.get('position',''),source.get('grade',''),source.get('remark','')])
    temp=-id(child);data={k:v for k,v in source.items() if not k.startswith('_')}
    data.update(id=temp,node_id=str(temp),parent_node_id=pd.get('node_id'),parent_item_id=pd.get('id'),parent_material_id=pd['material_id'],level_no=(pd.get('level_no') or 0)+1,_added=True)
    child.setData(0,Qt.UserRole,data);self.by[str(temp)]=child
@@ -1368,7 +1368,7 @@ class BomWindow(QMainWindow):
    if version_children is not None:
     added.takeChildren();self.clone_version_children(added,version_children)
    data=dict(added.data(0,Qt.UserRole) or {})
-   for field,column in [('quantity',1),('position',3),('remark',4)]+([('unit',2)] if swap_alternate else []):
+   for field,column in [('quantity',1),('position',3),('remark',5)]+([('unit',2)] if swap_alternate else []):
     checkpoint()
     data[field]=original.get(field,1.0 if field=='quantity' else '')
     added.setText(column,format_quantity(data[field]) if field=='quantity' else str(data[field] or ''))
@@ -1498,7 +1498,7 @@ class BomWindow(QMainWindow):
    added=self.insert_material(target,material,after=None if child else anchor)
    if relation is not None:
     data=dict(added.data(0,Qt.UserRole) or {})
-    for field,column in [('quantity',1),('position',3),('remark',4)]:
+    for field,column in [('quantity',1),('position',3),('remark',5)]:
      checkpoint()
      data[field]=relation[field];added.setText(column,format_quantity(relation[field]) if field=='quantity' else relation[field])
     data['row_color']=relation.get('row_color','')
@@ -1744,7 +1744,7 @@ class BomWindow(QMainWindow):
    data=dict(node['data']); data.setdefault('_edit_base',{k:data.get(k) for k in ('quantity','position','remark')}); parent_data=parent.data(0,Qt.UserRole) or {}
    node_id=f"{path}/{data['id']}"
    data.update(node_id=node_id,parent_node_id=path or None,parent_material_id=parent_data['material_id'],parent_item_id=parent_data.get('id'),level_no=level)
-   item=QTreeWidgetItem(parent,[f"{data['base_code']}{data['version']} {data['name']}",format_quantity(data['quantity']),data['unit'],data.get('position',''),data.get('remark','')]); item.setData(0,Qt.UserRole,data); self.by[node_id]=item
+   item=QTreeWidgetItem(parent,[f"{data['base_code']}{data['version']} {data['name']}",format_quantity(data['quantity']),data['unit'],data.get('position',''),data.get('grade',''),data.get('remark','')]); item.setData(0,Qt.UserRole,data); self.by[node_id]=item
    for child in node['children']:append(child,item,node_id,level+1)
   for node in nodes:append(node,self.root_item,'',1)
   for key,item in self.expansion_nodes():
@@ -1778,7 +1778,7 @@ class BomWindow(QMainWindow):
    if draft is not None:
     baseline[path]=draft; baseline.update(self.snapshot_map(draft['children'],path))
    original=baseline.get(path,{}).get('data',data.get('_edit_base',{}))
-   changed={column for field,column in [('quantity',1),('position',3),('remark',4)] if not root and data.get(field,'')!=original.get(field,'')}
+   changed={column for field,column in [('quantity',1),('position',3),('remark',5)] if not root and data.get(field,'')!=original.get(field,'')}
    alternate_changed=self.alternate_key(item) in self._alternate_edits and self.alternate_ids(item)!=original.get('_db_alternates',[])
    if alternate_changed:changed.add(0)
    if data.get('_pending_parent_revision'):changed.add(0)
@@ -1797,17 +1797,19 @@ class BomWindow(QMainWindow):
    # including columns whose text is empty.
    for column in range(self.tree.columnCount()):
     checkpoint()
-    if column==2:item.setTextAlignment(column,Qt.AlignCenter)
+    if column in (2,4):item.setTextAlignment(column,Qt.AlignCenter)
     font=QFont(self.tree.font()); font.setStrikeOut(bool(deleted)); font.setBold(column in changed and not deleted)
     item.setFont(column,font)
     item.setForeground(column,QBrush(row_foreground) if row_foreground else QBrush(QColor('white')) if external else QBrush())
     if moved and not row_foreground:item.setForeground(column,QBrush(QColor(MOVED_TEXT)))
     if not (added or deleted or changed or moved or external):item.setForeground(column,QBrush(QColor(foreground(custom))) if custom else QBrush())
     item.setBackground(column,QBrush(row_background))
+   grade=self.draft_material(self.root).get('grade','') if root else data.get('grade','')
+   item.setText(4,str(grade or ''));item.setToolTip(4,str(grade or ''))
    remark=data.get('remark','') if not root else ''
    display=remark
    if external:display=(remark+'\n' if remark else '')+'有其他BOM更新导入此变更'
-   item.setText(4,display); item.setToolTip(4,remark)
+   item.setText(5,display); item.setToolTip(5,remark)
    for n in range(item.childCount()):style(item.child(n),path,added,deleted,external)
   style(self.root_item,())
   fit_columns(self.tree)
@@ -1864,7 +1866,7 @@ class BomWindow(QMainWindow):
   if self._loading_fields or self.current_item is None or self.current_item is getattr(self,'root_item',None): return
   if (self.current_item.data(0,Qt.UserRole) or {}).get('_deleted'):return
   value=format_quantity(value) if key=='quantity' else value
-  col={'quantity':1,'position':3,'remark':4}[key]; self.current_item.setText(col,value); d=self.current_item.data(0,Qt.UserRole) or {}; d[key]=float(value) if key=='quantity' and value else value; self.current_item.setData(0,Qt.UserRole,d); self.mark_dirty()
+  col={'quantity':1,'position':3,'remark':5}[key]; self.current_item.setText(col,value); d=self.current_item.data(0,Qt.UserRole) or {}; d[key]=float(value) if key=='quantity' and value else value; self.current_item.setData(0,Qt.UserRole,d); self.mark_dirty()
  @operation('新增BOM物料')
  def add_relative(self,parent,child):
   if self.is_locked():return False
@@ -1887,7 +1889,7 @@ class BomWindow(QMainWindow):
   if not current_catalog and hasattr(self.svc,'ensure_material_bom'):self.svc.ensure_material_bom(r['id'])
   parent=target.data(0,Qt.UserRole) or {}
   self._deleted_relations.discard((parent.get('material_id'),r['id'],''))
-  item=QTreeWidgetItem(target,[f"{r['base_code']}{r['version']} {r['name']}",'1',r['unit'],'',''])
+  item=QTreeWidgetItem(target,[f"{r['base_code']}{r['version']} {r['name']}",'1',r['unit'],'',r.get('grade',''),''])
   if after is not None and after.parent() is target:
    target.takeChild(target.indexOfChild(item));target.insertChild(target.indexOfChild(after)+1,item)
   temporary_id=-id(item); data=dict(r)
@@ -1906,7 +1908,7 @@ class BomWindow(QMainWindow):
   for row in rows:
    checkpoint()
    if row['child_material_id'] in ancestors:continue
-   child=QTreeWidgetItem(parent_item,[f"{row['base_code']}{row['version']} {row['name']}",format_quantity(row['quantity']),row['material_unit'],row['position'],row['remark']]); d=dict(row); d['_added']=parent_data.get('_added',False); d['_db_alternates']=[a['material_id'] for a in self.svc.alternates(row['id'])]; d.update({'material_id':row['child_material_id'],'unit':row['material_unit'],'parent_item_id':parent_data.get('id'),'level_no':(parent_data.get('level_no') or 0)+1}); d.update(node_id=f"{parent_data.get('node_id')}/{row['id']}",parent_node_id=parent_data.get('node_id')); child.setData(0,Qt.UserRole,d); self.by[d['node_id']]=child; self.add_existing_children(child,row['child_material_id'],ancestors)
+   child=QTreeWidgetItem(parent_item,[f"{row['base_code']}{row['version']} {row['name']}",format_quantity(row['quantity']),row['material_unit'],row['position'],row['grade'],row['remark']]); d=dict(row); d['_added']=parent_data.get('_added',False); d['_db_alternates']=[a['material_id'] for a in self.svc.alternates(row['id'])]; d.update({'material_id':row['child_material_id'],'unit':row['material_unit'],'parent_item_id':parent_data.get('id'),'level_no':(parent_data.get('level_no') or 0)+1}); d.update(node_id=f"{parent_data.get('node_id')}/{row['id']}",parent_node_id=parent_data.get('node_id')); child.setData(0,Qt.UserRole,d); self.by[d['node_id']]=child; self.add_existing_children(child,row['child_material_id'],ancestors)
   parent_item.setExpanded(True)
  def alternate_key(self,item):
   data=item.data(0,Qt.UserRole) or {}
@@ -2055,7 +2057,7 @@ class BomWindow(QMainWindow):
   data=item.data(0,Qt.UserRole) or {}
   def append(node,parent,path,level):
    d=dict(node['data']); d['_added']=d.get('_added',True); d.update(parent_material_id=data.get('material_id'),parent_item_id=data.get('id'),node_id=f'{path}/{d["id"]}',parent_node_id=path,level_no=level)
-   child=QTreeWidgetItem(parent,[f"{d['base_code']}{d['version']} {d['name']}",format_quantity(d['quantity']),d['unit'],d.get('position',''),d.get('remark','')]);child.setData(0,Qt.UserRole,d)
+   child=QTreeWidgetItem(parent,[f"{d['base_code']}{d['version']} {d['name']}",format_quantity(d['quantity']),d['unit'],d.get('position',''),d.get('grade',''),d.get('remark','')]);child.setData(0,Qt.UserRole,d)
    for grand in node['children']:append(grand,child,d['node_id'],level+1)
   for node in nodes:append(node,item,data.get('node_id',''),(data.get('level_no') or 0)+1)
   item.setExpanded(True);self.mark_dirty();self.tree.setCurrentItem(item);self.show_item_info(item)
