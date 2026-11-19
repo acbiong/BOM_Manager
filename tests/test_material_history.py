@@ -87,7 +87,7 @@ class MaterialHistoryTests(unittest.TestCase):
   self.assertEqual(before,list(self.db.conn.execute('SELECT * FROM material_histories')))
   h.initialize(self.db);self.assertEqual(before,list(self.db.conn.execute('SELECT * FROM material_histories')))
  def test_metadata_fork_parent_code_rule_and_old_export(self):
-  attrs={**self.new.material_snapshot(self.c),'name':'new child','grade':'A'}
+  attrs={**self.new.material_snapshot(self.c),'name':'new child','manufacturer':'新版制造商'}
   with self.assertRaises(ParentRevisionRequired):h.save(self.new,self.r,self.rows(),{self.c:attrs},'fork')
   mapping=h.save(self.new,self.r,self.rows(),{self.c:attrs},'fork',{self.p:'101'})
   self.assertNotEqual(mapping[self.p],self.p)
@@ -100,7 +100,7 @@ class MaterialHistoryTests(unittest.TestCase):
   wb=Workbook();self.old.write_bom_sheet(wb.active,self.r)
   self.assertEqual(wb.active.cell(4,7).value,'C');wb.close()
  def test_sync_latest_only_with_new_parent_code(self):
-  attrs={**self.new.material_snapshot(self.c),'name':'shared new','grade':'A'}
+  attrs={**self.new.material_snapshot(self.c),'name':'shared new','manufacturer':'新版制造商'}
   mapping=h.save(self.new,self.r,self.rows(),{self.c:attrs},'sync',{self.p:'101'})
   self.assertEqual(self.other.material_snapshot(self.c)['name'],'shared new')
   self.assertEqual(self.other.bom(self.t)[0]['material_id'],mapping[self.p])
@@ -204,7 +204,7 @@ class MaterialHistoryTests(unittest.TestCase):
    self.assertEqual(self.db.conn.total_changes,before)
   finally:dialog.close()
  def test_parent_metadata_and_child_metadata_keep_new_code(self):
-  edits={mid:{**self.new.material_snapshot(mid),'name':'new '+str(mid),'grade':'A'} for mid in (self.p,self.c)}
+  edits={mid:{**self.new.material_snapshot(mid),'name':'new '+str(mid),'manufacturer':'新版制造商'} for mid in (self.p,self.c)}
   mapping=h.save(self.new,self.r,self.rows(),edits,'fork',{self.p:'101'})
   self.assertEqual(self.new.material_snapshot(mapping[self.p])['version'],'101')
   self.assertEqual(self.new.material_snapshot(mapping[self.p])['name'],'new '+str(self.p))
@@ -281,7 +281,7 @@ class MaterialHistoryTests(unittest.TestCase):
   finally:viewer.close()
  def test_viewer_switches_metadata_and_shows_unreferenced_state(self):
   from ui.material_history import MaterialHistoryDialog
-  h.save(self.new,self.r,self.rows(),{self.c:{**self.new.material_snapshot(self.c),'name':'new child','grade':'A','description':'long description '*80}},'fork',{self.p:'101'})
+  h.save(self.new,self.r,self.rows(),{self.c:{**self.new.material_snapshot(self.c),'name':'new child','manufacturer':'新版制造商','description':'long description '*80}},'fork',{self.p:'101'})
   viewer=MaterialHistoryDialog(self.s,self.c,101)
   try:
    self.assertEqual(viewer.attribute_values['name'].text(),'new child')
@@ -310,7 +310,7 @@ class MaterialHistoryTests(unittest.TestCase):
   self.assertEqual(self.other.material_snapshot(self.c)['name'],'名称修正 sync')
   self.assertEqual(self.old.material_snapshot(self.c)['name'],'C')
  def test_descriptive_edits_do_not_mask_other_revision_triggers(self):
-  attrs={**self.new.material_snapshot(self.c),'name':'新名称','description':'新规格','grade':'A'}
+  attrs={**self.new.material_snapshot(self.c),'name':'新名称','description':'新规格','manufacturer':'新版制造商'}
   self.assertTrue(h.collect_conflicts(self.new,self.r,self.rows(),{self.c:attrs},'fork'))
-  attrs.pop('grade');rows=self.rows();rows[-1]['quantity']=7
+  attrs.pop('manufacturer');rows=self.rows();rows[-1]['quantity']=7
   self.assertTrue(h.collect_conflicts(self.new,self.r,rows,{self.c:attrs},'fork'))

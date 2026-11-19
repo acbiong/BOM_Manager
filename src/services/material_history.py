@@ -482,11 +482,11 @@ def attribute_conflicts(service, root, items):
             label = material['base_code']+material['version']+' '+material['name']
             if row['material_id'] in edits:
                 # Descriptive corrections do not change a material's code revision.
-                revision_edits={k:v for k,v in edits[row['material_id']].items() if k not in ('name','description')}
+                revision_edits={k:v for k,v in edits[row['material_id']].items() if k not in ('name','description','grade')}
                 change = service.material_detail(material, {**material, **revision_edits})
                 if change:reasons.append(change)
             if previous:
-                for key, title in [('quantity','数量'),('unit','单位'),('position','位置'),('remark','备注')]:
+                for key, title in [('quantity','数量'),('unit','单位')]:
                     a, b = previous.get(key) or '', row.get(key) or ''
                     if a != b:reasons.append(f'{title}：{a or "（空）"} → {b or "（空）"}')
             if reasons:details.setdefault(parent, []).append(label+'：'+'；'.join(reasons))

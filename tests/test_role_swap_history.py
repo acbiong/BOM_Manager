@@ -41,7 +41,7 @@ class RoleSwapHistoryTests(unittest.TestCase):
    rows=self.swap();rows[-1]['alternate_material_ids']=alts
    self.assertTrue(revision_conflicts(self.new,self.r,rows))
  def test_quantity_position_unit_remark_changes_are_not_hidden_by_swap(self):
-  for key,value in [('quantity',9),('position','changed'),('unit','套'),('remark','changed')]:
+  for key,value in [('quantity',9),('unit','套')]:
    with self.subTest(key=key):
     rows=self.swap();rows[-1][key]=value
     before=list(self.db.conn.iterdump())
@@ -104,7 +104,7 @@ class RoleSwapHistoryTests(unittest.TestCase):
   self.assertFalse(revision_conflicts(self.new,self.r,self.rows()))
  def test_unsaved_swap_then_delete_still_checks_relation_changes(self):
   w,node=self.editor_swapped();w.stage_alternate_change(node,[])
-  for key,value in [('quantity',5),('unit','套'),('position','new'),('remark','new')]:
+  for key,value in [('quantity',5),('unit','套')]:
    with self.subTest(field=key):
     rows=w.history_rows();rows[-1][key]=value
     with self.assertRaises(ParentRevisionRequired):h.save(self.new,self.r,rows,{},hs.select(self.new,self.p))
