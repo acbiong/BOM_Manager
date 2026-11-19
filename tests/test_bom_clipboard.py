@@ -81,7 +81,7 @@ class ClipboardTests(unittest.TestCase):
   self.assertEqual(len(self.s.bom(self.ids['R'])),2)
   added=self.w.paste_material(self.w.root_item.child(1),False)
   self.assertIsNotNone(added);self.assertTrue(added.data(0,Qt.UserRole)['_added'])
-  self.assertEqual([added.text(i) for i in (1,3,5)],['2.5','位号','备注']);self.assertEqual(self.w.alternate_ids(added),[self.ids['D']])
+  self.assertEqual([added.text(i) for i in (1,3,6)],['2.5','位号','备注']);self.assertEqual(self.w.alternate_ids(added),[self.ids['D']])
   with patch.object(QMessageBox,'warning') as warning:
    self.w.restore_relation(original);warning.assert_called_once()
   self.assertTrue(original.data(0,Qt.UserRole)['_deleted'])
@@ -110,13 +110,13 @@ class ClipboardTests(unittest.TestCase):
   actions=self.other.clipboard_actions(QMenu(self.other),source);self.other.handle_clipboard_action(actions['copy'],actions,source)
   self.other.fields['quantity'].setText('9');self.other._alternate_edits[self.other.alternate_key(source)]=[]
   added=self.w.paste_material(self.w.root_item.child(0),False)
-  self.assertEqual([added.text(i) for i in (1,3,5)],['2.375','U1\nU2','真实备注\n第二行'])
+  self.assertEqual([added.text(i) for i in (1,3,6)],['2.375','U1\nU2','真实备注\n第二行'])
   self.assertEqual(self.w.alternate_ids(added),[self.ids['A'],self.ids['B']]);self.assertEqual(added.childCount(),1)
   self.assertEqual(self.w.fields['quantity'].text(),'2.375');self.assertEqual(self.w.alt_table.rowCount(),2)
   self.assertEqual(self.s.bom(self.ids['S'])[0]['quantity'],1)
   with patch.object(QMessageBox,'information'):self.assertTrue(self.w.save())
   self.w.load();restored=next(self.w.root_item.child(i) for i in range(self.w.root_item.childCount()) if self.w.root_item.child(i).data(0,Qt.UserRole)['material_id']==self.ids['C'])
-  self.assertEqual([restored.text(i) for i in (1,3,5)],['2.375','U1\nU2','真实备注\n第二行']);self.assertEqual(self.w.alternate_ids(restored),[self.ids['A'],self.ids['B']])
+  self.assertEqual([restored.text(i) for i in (1,3,6)],['2.375','U1\nU2','真实备注\n第二行']);self.assertEqual(self.w.alternate_ids(restored),[self.ids['A'],self.ids['B']])
  def test_locked_and_deleted_context_copy_carries_relation(self):
   from ui.material_clipboard import clipboard_relation
   source=self.other.root_item.child(0);self.other.show_item_info(source)
@@ -127,7 +127,7 @@ class ClipboardTests(unittest.TestCase):
    with patch.object(self.other,'is_locked',return_value=not deleted),patch.object(self.other.tree,'itemAt',return_value=source),patch.object(QMenu,'exec_',choose):self.other.context_menu(QPoint())
    relation=clipboard_relation(self.s);self.assertEqual(relation['quantity'],4.25);self.assertEqual(relation['alternate_material_ids'],[self.ids['A']])
    target=self.w.root_item.child(0 if not deleted else 1);added=self.w.paste_material(target,True)
-   self.assertEqual(added.text(1),'4.25');self.assertEqual(added.text(5),'保留备注');self.assertEqual(self.w.alternate_ids(added),[self.ids['A']])
+   self.assertEqual(added.text(1),'4.25');self.assertEqual(added.text(6),'保留备注');self.assertEqual(self.w.alternate_ids(added),[self.ids['A']])
   self.other.copy_bom_material(self.other.root_item);self.assertIsNone(clipboard_relation(self.s))
  def test_multi_copy_original_order_attributes_and_batch_rejection(self):
   from ui.material_clipboard import clipboard_entries
@@ -137,7 +137,7 @@ class ClipboardTests(unittest.TestCase):
   self.assertTrue(self.w.copy_bom_material(b));self.assertEqual([m['id'] for m,r in clipboard_entries(self.s)],[self.ids['A'],self.ids['B']])
   self.other.paste_material(self.other.root_item.child(0),False)
   self.assertEqual([self.other.root_item.child(i).data(0,Qt.UserRole)['material_id'] for i in range(3)],[self.ids[c] for c in ('C','A','B')])
-  added=self.other.root_item.child(1);self.assertEqual(added.text(1),'2.5');self.assertEqual(added.text(5),'A备注');self.assertEqual(self.other.alternate_ids(added),[self.ids['D']])
+  added=self.other.root_item.child(1);self.assertEqual(added.text(1),'2.5');self.assertEqual(added.text(6),'A备注');self.assertEqual(self.other.alternate_ids(added),[self.ids['D']])
   self.assertIsNone(self.other.paste_material(self.other.root_item,True));self.assertEqual(self.other.root_item.childCount(),3)
   with patch.object(QMessageBox,'information'):self.assertTrue(self.other.save())
   self.assertEqual([r['material_id'] for r in self.s.bom(self.ids['S']) if r['level_no']==1],[self.ids[c] for c in ('C','A','B')])

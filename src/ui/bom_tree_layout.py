@@ -63,10 +63,13 @@ class BomTreeColumns(QObject):
         self.settings=settings if settings is not None else QSettings('Biong','BOMManager')
         try:
             saved=json.loads(self.settings.value(self.KEY,'{}'))
-            if tree.columnCount()==6 and not self.settings.value(self.KEY+'/grade_column',False,type=bool):
+            if tree.columnCount()>=6 and not self.settings.value(self.KEY+'/grade_column',False,type=bool):
                 if '4' in saved:saved['5']=saved.pop('4')
                 self.settings.setValue(self.KEY,json.dumps(saved));self.settings.setValue(self.KEY+'/grade_column',True)
-            self.manual={int(k):v for k,v in saved.items() if str(k) in ('0','1','2','3','4','5') and type(v) is int and 20<=v<=10000}
+            if tree.columnCount()>=7 and not self.settings.value(self.KEY+'/mp_column',False,type=bool):
+                if '5' in saved:saved['6']=saved.pop('5')
+                self.settings.setValue(self.KEY,json.dumps(saved));self.settings.setValue(self.KEY+'/mp_column',True)
+            self.manual={int(k):v for k,v in saved.items() if str(k) in ('0','1','2','3','4','5','6') and type(v) is int and 20<=v<=10000}
         except (ValueError,TypeError,AttributeError):self.manual={}
         self.revision=0;self.measured=None;self.widths={};self.layout_signature=None
         self.applying=False;self.dragging=False;self.changed=False;self.closed=False
@@ -128,7 +131,7 @@ class BomTreeColumns(QObject):
     def fit(self,apply=True):
         self.timer.stop();tree=self.tree;header=self.header
         if self.closed:return
-        if getattr(tree.window(),'_rendering_tree',False) or header.count() not in (5,6):return
+        if getattr(tree.window(),'_rendering_tree',False) or header.count() not in (5,6,7):return
         tree.ensurePolished()
         signature=(self.revision,tree.font().toString(),header.font().toString(),tuple(sorted(self.manual)))
         if signature!=self.measured:
@@ -143,7 +146,7 @@ class BomTreeColumns(QObject):
                     value=max((metrics.horizontalAdvance(line) for line in item.text(column).split('\n')),default=0)+12
                     widths[column]=max(widths[column],value)
             for column in widths:
-                if column in (3,5):widths[column]=min(widths[column],char*(25 if column==3 else 12))
+                if column in (3,header.count()-1):widths[column]=min(widths[column],char*(25 if column==3 else 12))
             self.widths=widths;self.measured=signature
         if not apply:return
         widths={**self.widths,**self.manual}
