@@ -20,9 +20,12 @@ class MaterialHistoryChoiceDialog(QDialog):
                      '\n当前BOM始终参与变更。仅列出作为主料使用的其他BOM，包含旧SKU历史及不同物料历史；仅作替代料的不参与判断。仅在保存BOM后生效。');label.setWordWrap(True);layout.addWidget(label)
         from services import history_selection
         self.service=service;self.material_id=mid;self.impact_mid=impact_mid
+        if impact_mid is not None:
+            parent_material=service.material_snapshot(impact_mid)
+            label.setText(material['base_code']+material['version']+' '+material['name']+'\n父项：'+parent_material['base_code']+parent_material['version']+' '+parent_material['name']+'\n仅列出在同一父项下使用此主物料的其他SKU历史版本。其他父项下的同名物料不受影响；保存BOM后生效。')
         from services.history_state import matching_skus
-        all_refs=history_selection.references(service,mid) if scope is None else scope[0]
-        self.matching_sku_ids=matching_skus(service,mid,comparison,all_refs) if scope is None else scope[1]
+        all_refs=history_selection.references(service,mid,impact_mid) if scope is None else scope[0]
+        self.matching_sku_ids=matching_skus(service,impact_mid if impact_mid is not None else mid,comparison,all_refs) if scope is None else scope[1]
         self.comparison=comparison
         displayed=[r for r in all_refs if r['id'] not in self.matching_sku_ids]
         self.reference_token=history_selection.reference_token(all_refs)
@@ -82,12 +85,12 @@ class MaterialHistoryChoiceDialog(QDialog):
                          '有其他BOM未参与变更：保留其原内容，为本次变更新增或复用对应物料历史版本。')
     def accept(self):
         from services import history_selection
-        refs=history_selection.references(self.service,self.material_id)
+        refs=history_selection.references(self.service,self.material_id,self.impact_mid)
         if self.reference_token!=history_selection.reference_token(refs):
             QMessageBox.warning(self,'引用范围已变化','其他BOM内容、引用或锁定状态已变化，请取消后重新选择。');return
         if self.comparison is not None:
             from services.history_state import matching_skus
-            if self.matching_sku_ids!=matching_skus(self.service,self.material_id,self.comparison,refs):
+            if self.matching_sku_ids!=matching_skus(self.service,self.impact_mid if self.impact_mid is not None else self.material_id,self.comparison,refs):
                 QMessageBox.warning(self,'物料状态已变化','其他BOM的物料或替代料内容已变化，请取消后重新选择。');return
         super().accept()
 

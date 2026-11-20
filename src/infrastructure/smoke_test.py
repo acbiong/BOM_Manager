@@ -138,7 +138,7 @@ def run_smoke_test(report_path):
             from services.history_state import pending
             before=list(db.conn.iterdump())
             desired=[dict(r,alternate_material_ids=[],replace_children=True) for r in other_svc.bom(ar)]
-            choice=MaterialHistoryChoiceDialog(other_svc,ac,'删除替代料',impact_mid=ap,comparison=pending(other_svc,ac,desired))
+            choice=MaterialHistoryChoiceDialog(other_svc,ac,'删除替代料',impact_mid=ap,comparison=pending(other_svc,ap,desired))
             choice.show();app.processEvents()
             assert choice.table.rowCount()==0 and choice.mode().matching_sku_ids=={aid}
             assert history_selection.current(other_svc,choice.mode(),desired,{})

@@ -14,7 +14,7 @@ class HistorySelectionTests(unittest.TestCase):
  rows=fixture.MaterialHistoryTests.rows
  def choice(self,ids=None,service=None):
   service=service or self.new
-  if ids is None:ids=[s['id'] for s in hs.references(service,self.c)]
+  if ids is None:ids=[s['id'] for s in hs.references(service,self.c,self.p)]
   return hs.select(service,self.c,ids,impact_mid=self.p)
  def add(self,ids=None,service=None):
   service=service or self.new;rows=self.rows(service);rows[-1]['alternate_material_ids']=[self.a]
@@ -77,19 +77,20 @@ class HistorySelectionTests(unittest.TestCase):
   sid=self.s.create_sku(u);target=self.s.for_sku(sid)
   target.save_bom(u,[dict(material_id=q,quantity=3,unit='pcs'),dict(parent_material_id=q,material_id=self.c,quantity=7,unit='pcs',position='P1'),dict(parent_material_id=q,material_id=self.c,quantity=8,unit='pcs',position='P2')])
   old=target.material_snapshot(q)['history_version'];self.add()
-  for row in target.bom(q):self.assertEqual([a['material_id'] for a in target.alternates(row['id'])],[self.a])
+  for row in target.bom(q):self.assertEqual([a['material_id'] for a in target.alternates(row['id'])],[])
   self.assertEqual([(r['quantity'],r['position']) for r in target.bom(q)],[(7,'P1'),(8,'P2')])
   self.assertEqual(target.material_snapshot(q)['history_version'],old)
  def test_distinct_existing_histories_are_listed_and_keep_unrelated_content(self):
   rows=self.rows();rows[-1]['quantity']=5
   h.save(self.new,self.r,rows,{},'fork',{self.p:'101'})
   new_parent=self.new.bom(self.r)[0]['material_id']
-  choice=hs.select(self.new,self.c,[self.sid,self.tid],impact_mid=new_parent)
+  self.assertFalse(hs.references(self.new,self.c,new_parent))
+  choice=hs.select(self.new,self.c,[],impact_mid=new_parent)
   rows=self.rows();rows[-1]['alternate_material_ids']=[self.a]
   h.save(self.new,self.r,rows,{},choice)
   self.assertEqual(self.new.bom(new_parent)[0]['quantity'],5)
   self.assertEqual(self.old.bom(self.p)[0]['quantity'],2)
-  self.assertTrue(self.old.alternates(self.old.bom(self.p)[0]['id']))
+  self.assertFalse(self.old.alternates(self.old.bom(self.p)[0]['id']))
  def test_metadata_all_references_reuses_number_and_noop_is_stable(self):
   choice=hs.select(self.new,self.r,[self.sid]);before=len(h.versions(self.s,self.r))
   h.save(self.new,self.r,self.rows(),{self.r:{**self.new.material_snapshot(self.r),'name':'changed'}},choice)
@@ -138,7 +139,7 @@ class HistorySelectionTests(unittest.TestCase):
    with patch.object(MaterialHistoryChoiceDialog,'exec_',choose),patch.object(MaterialSelectionDialog,'getItem',side_effect=pick):w.add_alternate()
    nodes=[n for _,n in w.expansion_nodes() if (n.data(0,Qt.UserRole) or {}).get('material_id')==self.c]
    self.assertEqual(len(nodes),2)
-   self.assertTrue(all(w.alternate_ids(n)==[self.a] for n in nodes))
+   self.assertTrue(all(w.alternate_ids(n)==([self.a] if (n.parent().data(0,Qt.UserRole) or {})['material_id']==self.p else []) for n in nodes))
    self.assertTrue(w._history_choices);w.history.undo();self.assertFalse(w._history_choices);self.assertFalse(w._alternate_edits)
    w.history.redo();self.assertTrue(w._history_choices)
   finally:w.dirty=False;w.close()

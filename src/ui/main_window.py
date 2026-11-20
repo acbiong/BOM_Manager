@@ -1934,7 +1934,7 @@ class BomWindow(QMainWindow):
   choice,ok=MaterialSelectionDialog.getItem(self,'新增替代料','选择物料',choices,0,False)
   if not ok:return
   self.stage_alternate_change(item,existing+[rows[choices.index(choice)]['id']])
-  if history_enabled(self.svc):self._history_choices[('alternate',data['material_id'])]=history_choice
+  if history_enabled(self.svc):self._history_choices[('alternate',data['material_id'],history_choice.impact_mid)]=history_choice
   self.mark_dirty(); self.show_item_info(item)
  @undoable
  def alternate_menu(self,pos):
@@ -1956,24 +1956,27 @@ class BomWindow(QMainWindow):
   planned=self.alternate_change_rows(item,proposed)
   choice=self.choose_material_history((item.data(0,Qt.UserRole) or {})['material_id'],'删除替代料',impact_mid=(item.parent().data(0,Qt.UserRole) or {})['material_id'],rows=planned) if history_enabled(self.svc) else None
   if history_enabled(self.svc) and choice is None:return
-  if history_enabled(self.svc) and not self.check_history_rules(rows=planned,mode={**self._history_choices,('alternate',(item.data(0,Qt.UserRole) or {})['material_id']):choice}):return
+  if history_enabled(self.svc) and not self.check_history_rules(rows=planned,mode={**self._history_choices,('alternate',(item.data(0,Qt.UserRole) or {})['material_id'],choice.impact_mid):choice}):return
   self.stage_alternate_change(item,proposed)
-  if history_enabled(self.svc):self._history_choices[('alternate',(item.data(0,Qt.UserRole) or {})['material_id'])]=choice
+  if history_enabled(self.svc):self._history_choices[('alternate',(item.data(0,Qt.UserRole) or {})['material_id'],choice.impact_mid)]=choice
   self.mark_dirty(); self.show_item_info(item)
  def alternate_change_rows(self,item,proposed):
   mid=(item.data(0,Qt.UserRole) or {})['material_id'];old=self.alternate_ids(item)
   added=[a for a in proposed if a not in old];removed=set(old)-set(proposed);rows=self.history_rows()
+  parent_mid=(item.parent().data(0,Qt.UserRole) or {})['material_id']
   for row in rows:
-   if row['material_id']==mid:
+   if row['material_id']==mid and row.get('parent_material_id')==parent_mid:
     ids=[a for a in row['alternate_material_ids'] if a not in removed]
     row['alternate_material_ids']=ids+[a for a in added if a not in ids]
   return rows
  def stage_alternate_change(self,item,proposed):
   mid=(item.data(0,Qt.UserRole) or {})['material_id'];old=self.alternate_ids(item)
   added=[a for a in proposed if a not in old];removed=set(old)-set(proposed)
+  parent_mid=(item.parent().data(0,Qt.UserRole) or {})['material_id']
   for _,node in self.expansion_nodes():
    data=node.data(0,Qt.UserRole) or {}
    if node is self.root_item or data.get('_deleted') or data.get('material_id')!=mid:continue
+   if (node.parent().data(0,Qt.UserRole) or {}).get('material_id')!=parent_mid:continue
    ids=[a for a in self.alternate_ids(node) if a not in removed]
    self._alternate_edits[self.alternate_key(node)]=ids+[a for a in added if a not in ids]
  def promote_alternate(self,item,material_id):
@@ -2099,9 +2102,9 @@ class BomWindow(QMainWindow):
    from services.pending_history_diff import compare
    if preview is None:preview=compare(self.svc,mid,rows,self._material_edits)
    if not preview['changes']:return history_selection.select(self.svc,mid)
-  refs=history_selection.references(self.svc,mid)
-  comparison=pending(self.svc,mid,rows,self._material_edits) if rows is not None and impact_mid is not None else None
-  matching=matching_skus(self.svc,mid,comparison,refs)
+  refs=history_selection.references(self.svc,mid,impact_mid)
+  comparison=pending(self.svc,impact_mid if impact_mid is not None else mid,rows,self._material_edits) if rows is not None and impact_mid is not None else None
+  matching=matching_skus(self.svc,impact_mid if impact_mid is not None else mid,comparison,refs)
   if not any(r['id'] not in matching for r in refs):
    return history_selection.Selection(mid,frozenset(),history_selection.reference_token(refs),impact_mid,comparison,matching)
   from ui.material_history import MaterialHistoryChoiceDialog
@@ -2179,21 +2182,21 @@ class BomWindow(QMainWindow):
     if choice.impact_mid is None:unchanged=not has_changes(choice.material_id)
     else:
      reader=Reader(self.svc)
-     unchanged=equivalent(reader.state(self.svc,choice.material_id),reader.state(self.svc,choice.material_id,rows,self._material_edits))
+     unchanged=equivalent(reader.state(self.svc,choice.impact_mid),reader.state(self.svc,choice.impact_mid,rows,self._material_edits))
     if unchanged:
      del self._history_choices[key];continue
    if isinstance(choice,history_selection.Selection) and not history_selection.current(self.svc,choice,rows,self._material_edits):
     refreshed=self.choose_material_history(choice.material_id,'变更范围已变化，请重新确认',choice.impact_mid,rows=rows)
     if refreshed is None:return None
     self._history_choices[key]=refreshed
-  alternate_subjects={c.material_id for c in history_selection.selections(self._history_choices) if c.impact_mid is not None}
+  alternate_subjects={(c.impact_mid,c.material_id) for c in history_selection.selections(self._history_choices) if c.impact_mid is not None}
   def covered(parent):
    previous=old.get(parent,[]);following=desired.get(parent,[])
    if len(previous)!=len(following):return False
    for a,b in zip(previous,following):
     if any(a.get(k)!=b.get(k) for k in ('material_id','quantity','position','remark')):return False
     if a.get('unit')!=b.get('unit') and b['material_id'] not in self._material_edits:return False
-    if a.get('alternate_material_ids',[])!=b.get('alternate_material_ids',[]) and b['material_id'] not in alternate_subjects:return False
+    if a.get('alternate_material_ids',[])!=b.get('alternate_material_ids',[]) and (parent,b['material_id']) not in alternate_subjects:return False
    return True
   needed={mid for mid in changed if not covered(mid)}|set(self._material_edits)
   for mid in sorted(needed):

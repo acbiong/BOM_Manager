@@ -46,10 +46,11 @@ class HistoryStateFilterTests(unittest.TestCase):
   self.assertEqual(next(s['updated_at'] for s in self.s.skus() if s['id']==self.sid),old_time)
  def test_only_different_target_displayed_locked_matching_target_is_hidden(self):
   self.add_other();self.s.set_sku_locked(self.sid,True)
-  dialog=MaterialHistoryChoiceDialog(self.new,self.c,'删除替代料',impact_mid=self.p,comparison=self.comparison())
+  dialog=MaterialHistoryChoiceDialog(self.new,self.c,'删除替代料',impact_mid=self.p,comparison=pending(self.new,self.p,self.proposed(),self.w._material_edits))
   try:
    self.assertEqual([dialog.table.item(i,0).data(Qt.UserRole) for i in range(dialog.table.rowCount())],[self.tid])
    self.assertEqual(dialog.mode().matching_sku_ids,{self.sid})
+   dialog.accept();self.assertEqual(dialog.result(),1)
    dialog.select_all(True);choice=dialog.mode();self.assertEqual(choice.sku_ids,{self.tid})
    h.save(self.new,self.r,self.proposed(),{},choice)
    self.assertFalse(self.other.alternates(self.other.bom(self.p)[0]['id']))
@@ -119,7 +120,7 @@ class HistoryStateFilterTests(unittest.TestCase):
   self.assertEqual(self.matches(),{self.sid,self.tid})
  def test_differing_locked_target_stays_visible_and_unselectable(self):
   self.add_other();self.s.set_sku_locked(self.tid,True)
-  dialog=MaterialHistoryChoiceDialog(self.new,self.c,'删除替代料',impact_mid=self.p,comparison=self.comparison())
+  dialog=MaterialHistoryChoiceDialog(self.new,self.c,'删除替代料',impact_mid=self.p,comparison=pending(self.new,self.p,self.proposed(),self.w._material_edits))
   try:
    self.assertEqual(dialog.table.rowCount(),1);dialog.select_all(True)
    self.assertFalse(dialog.mode().sku_ids)

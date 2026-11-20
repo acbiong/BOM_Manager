@@ -16,17 +16,22 @@ class Selection:
     matching_sku_ids: frozenset = frozenset()
 
 
-def references(service, mid):
+def references(service, mid, impact_mid=None):
     primary=getattr(service,'primary',service)
     versions={r['sku_id']:r['history_version'] for r in history.main_bindings(service,mid)}
+    if impact_mid is not None:
+        from services.bom_maintenance import actual_material_usage
+        owners={r['sku_id'] for r in actual_material_usage(primary,mid)
+                if r.get('parent_id')==impact_mid and r.get('focus_material_id')==mid}
+        versions={sid:version for sid,version in versions.items() if sid in owners}
     current=getattr(service,'sku_id',None)
     return sorted((dict(s,material_history_version=versions[s['id']]) for s in primary.skus()
                    if s['id'] in versions and s['id']!=current),
                   key=lambda s:(s['base_code'],s['version'],s['mirror_version'],s['id']))
 
 
-def token(service, mid):
-    return reference_token(references(service,mid))
+def token(service, mid, impact_mid=None):
+    return reference_token(references(service,mid,impact_mid))
 
 
 def reference_token(rows):
@@ -34,16 +39,16 @@ def reference_token(rows):
 
 
 def select(service, mid, ids=(), impact_mid=None):
-    return Selection(mid,frozenset(ids),token(service,mid),impact_mid)
+    return Selection(mid,frozenset(ids),token(service,mid,impact_mid),impact_mid)
 
 
 def current(service,choice,rows,edits,refs=None,check_pending=True):
-    refs=references(service,choice.material_id) if refs is None else refs
+    refs=references(service,choice.material_id,choice.impact_mid) if refs is None else refs
     if choice.token!=reference_token(refs):return False
     if choice.comparison is None:return True
     from services.history_state import pending,equivalent,matching_skus
-    if check_pending and not equivalent(choice.comparison,pending(service,choice.material_id,rows,edits)):return False
-    return choice.matching_sku_ids==matching_skus(service,choice.material_id,choice.comparison,refs)
+    if check_pending and not equivalent(choice.comparison,pending(service,choice.impact_mid if choice.impact_mid is not None else choice.material_id,rows,edits)):return False
+    return choice.matching_sku_ids==matching_skus(service,choice.impact_mid if choice.impact_mid is not None else choice.material_id,choice.comparison,refs)
 
 
 def selections(mode):
@@ -71,7 +76,7 @@ def plans(service, root, rows, edits, mode,check_pending=True):
     result={sid:dict(service=service,sku=skus[sid],graph=desired,edits=dict(edits))}
     fork_mids=set()
     for choice in selections(mode):
-        refs=references(service,choice.material_id)
+        refs=references(service,choice.material_id,choice.impact_mid)
         if not current(service,choice,rows,edits,refs,check_pending):raise ValueError('主料引用BOM、待保存状态或锁定状态已变化，请重新选择变更范围')
         available={s['id'] for s in refs}
         if not choice.sku_ids<=available:raise ValueError('所选BOM已不再引用此物料，请重新选择')
@@ -86,9 +91,10 @@ def plans(service, root, rows, edits, mode,check_pending=True):
             target_plan=result[target_id];target=target_plan['service'];graph=target_plan['graph']
             if choice.impact_mid is not None:
                 # Alternative lists belong to incoming relationships. Propagate
-                # additions/removals to every main occurrence, across parents.
+                # additions/removals only inside the selected shared parent.
                 added=[];removed=set()
                 for parent,children in desired.items():
+                    if parent!=choice.impact_mid:continue
                     for row in children:
                         if row['material_id']!=mid:continue
                         old=next((r for r in before.get(parent,[]) if r['material_id']==mid and r.get('position','')==row.get('position','')),None)
@@ -96,6 +102,7 @@ def plans(service, root, rows, edits, mode,check_pending=True):
                         added.extend(a for a in row['alternate_material_ids'] if a not in old['alternate_material_ids'] and a not in added)
                         removed.update(set(old['alternate_material_ids'])-set(row['alternate_material_ids']))
                 for parent,children in graph.items():
+                    if parent!=choice.impact_mid:continue
                     for row in children:
                         if row['material_id']==mid:
                             row['alternate_material_ids']=[a for a in row['alternate_material_ids'] if a not in removed]
@@ -116,7 +123,7 @@ def plans(service, root, rows, edits, mode,check_pending=True):
                         if child not in graph:
                             graph[child]=deepcopy(desired.get(child,[]));pending.extend(r['material_id'] for r in graph[child])
         if partial and choice.impact_mid is not None:
-            fork_mids.update(parent for parent,children in desired.items() if any(r['material_id']==mid for r in children))
+            fork_mids.update(parent for parent,children in desired.items() if parent==choice.impact_mid and any(r['material_id']==mid for r in children))
     for entry in result.values():
         for children in entry['graph'].values():
             for row in children:

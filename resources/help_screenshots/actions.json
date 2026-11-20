@@ -923,7 +923,7 @@
     ]
   },
   "action_material_history_view": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 物料历史版本118（只读）",
+    "window": "BC7-0000509100 Mobius lite CE普惠医疗版假肢结构BOM/BRN2 物料历史版本101（只读）",
     "target": [
       9,
       411,
@@ -936,7 +936,7 @@
     ]
   },
   "action_material_history_switch": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 物料历史版本118（只读）",
+    "window": "BC7-0000509100 Mobius lite CE普惠医疗版假肢结构BOM/BRN2 物料历史版本101（只读）",
     "target": [
       168,
       9,
@@ -949,7 +949,7 @@
     ]
   },
   "action_material_history_references": {
-    "window": "BC3-0000211100 Mobius智能假肢包装成品/BR3B/深空灰/CE 物料历史版本118（只读）",
+    "window": "BC7-0000509100 Mobius lite CE普惠医疗版假肢结构BOM/BRN2 物料历史版本101（只读）",
     "target": [
       555,
       110,

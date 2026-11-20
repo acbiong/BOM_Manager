@@ -171,7 +171,7 @@ class MaterialHistoryTests(unittest.TestCase):
   before=self.db.conn.total_changes
   def inspect(dialog):
    dialog.show();self.app.processEvents()
-   self.assertEqual(dialog.table.rowCount(),2)
+   self.assertEqual(dialog.table.rowCount(),1)
    self.assertEqual([dialog.table.item(0,c).text() for c in range(1,4)],['R100','R','100'])
    self.assertNotIn(self.newid,[dialog.table.item(r,0).data(Qt.UserRole) for r in range(dialog.table.rowCount())]);seen.append(True)
    dialog.close();return QDialog.Rejected
@@ -191,16 +191,15 @@ class MaterialHistoryTests(unittest.TestCase):
    dialog.select_all(True);self.assertEqual(dialog.mode().sku_ids,frozenset({self.sid}))
    self.assertEqual(set(h.affected(self.new,[self.p])),{self.tid})
   finally:dialog.close()
- def test_history_prompt_on_old_source_lists_all_other_material_references(self):
+ def test_history_prompt_excludes_references_under_a_different_parent(self):
   from ui.material_history import MaterialHistoryChoiceDialog
-  # Referencing the material, rather than just its incoming parent, also
-  # finds other BOMs when this parent has no saved SKU bindings yet.
+  # An unused parent must not inherit references from other parents.
   dialog=MaterialHistoryChoiceDialog(self.old,self.c,'新增替代料',impact_mid=self.a)
   before=self.db.conn.total_changes
   try:
-   self.assertEqual(dialog.table.rowCount(),2)
-   self.assertEqual([dialog.table.item(0,c).text() for c in range(1,4)],['R100','R','101'])
-   dialog.select_all(True);self.assertEqual(dialog.mode().sku_ids,frozenset({self.newid,self.tid}))
+   self.assertEqual(dialog.table.rowCount(),0)
+   dialog.select_all(True);self.assertEqual(dialog.mode().sku_ids,frozenset())
+   dialog.accept();self.assertEqual(dialog.result(),QDialog.Accepted)
    self.assertEqual(self.db.conn.total_changes,before)
   finally:dialog.close()
  def test_parent_metadata_and_child_metadata_keep_new_code(self):
