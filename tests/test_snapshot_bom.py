@@ -167,7 +167,7 @@ class SnapshotTests(unittest.TestCase):
   try:
    self.assertIn('R1 R / 历史版本101',d.table.item(0,3).text())
    self.assertNotIn('历史版本100',d.table.item(0,3).text())
-   self.assertIs(d.table.cellWidget(0,4),d.combos[self.p])
+   self.assertIs(d.table.cellWidget(0,5),d.combos[self.p])
   finally:d.close()
   save_with_revisions(self.m,self.r,rows,{self.p:'2'})
   self.assertEqual(self.s.for_sku(copy).bom(self.r)[1]['material_id'],self.c)

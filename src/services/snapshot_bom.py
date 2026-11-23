@@ -170,6 +170,19 @@ def record_definitions(service,root,role_definitions=None):
         else:conn.execute('INSERT OR IGNORE INTO bom_revision_definitions VALUES(?,?)',(mid,codes))
         if getattr(service,'scope_id',0):conn.execute('DELETE FROM bom_revision_legacy_conflicts WHERE sku_id=? AND material_id=?',(service.scope_id,mid))
 
+def validate_parent_version(old, version):
+    """Share the same revision check between the dialog and atomic save."""
+    version=str(version).strip()
+    current=str(old['version'])
+    label=old['base_code']+current+' '+old['name']
+    if not version:raise ValueError('请填写新的父物料版本号：'+label)
+    if version==current:
+        raise ValueError(f'{label}\n当前版本已经是 {current}，不能再次使用相同版本号。请选择或输入更高的新版本号。')
+    if current.isdigit() and version.isdigit() and int(version)<=int(current):
+        raise ValueError(f'{label}\n当前版本为 {current}，输入版本 {version} 必须大于当前版本。')
+    return version
+
+
 def save_with_revisions(service,root,items,versions,progress=None,required=None):
     """Create/reuse explicitly chosen parent revisions and save atomically."""
     violations=revision_conflicts(service,root,items) if required is None else required
@@ -179,9 +192,7 @@ def save_with_revisions(service,root,items,versions,progress=None,required=None)
     with original.transaction():
         for problem in violations:
             checkpoint()
-            mid=problem['material_id'];old=service.material_snapshot(mid);version=str(versions[mid]).strip()
-            if not version or version==old['version']:raise ValueError('请选择或输入不同的新版本号：'+problem['label'])
-            if old['version'].isdigit() and version.isdigit() and int(version)<=int(old['version']):raise ValueError('父项新版本号必须大于原版本号：'+problem['label'])
+            mid=problem['material_id'];old=service.material_snapshot(mid);version=validate_parent_version(old,versions[mid])
             existing=service.db.conn.execute('SELECT id FROM materials WHERE base_code=? AND version=?',(old['base_code'],version)).fetchone()
             if existing:new_id=existing[0]
             else:
