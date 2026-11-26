@@ -63,7 +63,7 @@ class HistoryWordingMenuTests(unittest.TestCase):
   captured=[]
   def capture(menu,pos):captured.append(self.menu_groups(menu));return None
   with patch.object(QMenu,'exec_',capture),patch.object(self.main.table,'rowAt',return_value=0):self.main.sku_context_menu(QPoint())
-  self.assertIn('历史版本变更',captured[-1][0]);self.assertEqual(captured[-1][-2],['导出BOM','采购BOM导出']);self.assertEqual(captured[-1][-1],['删除SKU'])
+  self.assertIn('历史版本变更',captured[-1][0]);self.assertEqual(captured[-1][-3],['导出BOM','采购BOM导出']);self.assertEqual(captured[-1][-2],['向上移动','向下移动']);self.assertEqual(captured[-1][-1],['删除SKU'])
   self.main.show_materials();library=self.main._materials;row=next(i for i,m in enumerate(self.s.materials()) if m['id']==self.part)
   with patch.object(QMenu,'exec_',capture),patch.object(library.t,'rowAt',return_value=row):library.menu(QPoint())
   self.assertEqual(captured[-1][-3],['类似新增物料','复制物料']);self.assertEqual(captured[-1][-2],['复制物料编码','复制物料名称']);self.assertEqual(captured[-1][-1],['删除物料']);self.assertIn('物料反查',sum(captured[-1],[]))

@@ -160,11 +160,24 @@ class Services:
   with self.db.transaction(): self.db.conn.execute('DELETE FROM material_bom_items WHERE parent_material_id=? OR child_material_id=?',(i,i)); self.db.conn.execute('DELETE FROM materials WHERE id=?',(i,)); self.db.conn.execute('DELETE FROM bom_row_colors WHERE parent_id=? OR material_id=?',(i,i)); self.log('material',i,'delete','删除物料；删除前：'+self.material_detail({},before),before)
  def skus(self):
   rows=self.db.conn.execute("SELECT s.id,m.id AS material_id,m.base_code,m.version,m.name,m.description,m.unit,m.grade,m.manufacturer,m.mpn,m.mp_flag,m.has_bom,s.mirror_version,s.scope_id,COALESCE(s.ecn_number,CASE WHEN s.mirror_version=100 THEN '/' ELSE '' END) AS ecn_number,s.ecn_name,s.ecn_content,s.locked,CASE WHEN s.scope_id=0 THEN m.updated_at ELSE s.updated_at END AS updated_at FROM skus s JOIN materials m ON m.id=s.material_id ORDER BY s.id").fetchall()
+  import json
+  saved=self.db.conn.execute("SELECT value FROM app_metadata WHERE key='sku_manual_order'").fetchone()
+  if saved:
+   rank={sid:i for i,sid in enumerate(json.loads(saved[0]))}
+   rows=sorted(rows,key=lambda r:(rank.get(r['id'],len(rank)),r['id']))
   from services.material_history import enabled
   if not enabled(self):return rows
   import json
   roots={r['sku_id']:json.loads(r['attributes']) for r in self.db.conn.execute('SELECT b.sku_id,h.attributes FROM material_history_bindings b JOIN skus s ON s.id=b.sku_id AND s.material_id=b.material_id JOIN material_histories h ON h.material_id=b.material_id AND h.history_version=b.history_version')}
   return [dict(r,**roots.get(r['id'],{})) for r in rows]
+ def set_sku_order(self,ids):
+  import json
+  current={r['id'] for r in self.skus()}
+  if len(ids)!=len(set(ids)) or set(ids)!=current:raise ValueError('SKU清单已变化，请刷新后重试')
+  with self.db.transaction():
+   self.db.conn.execute("INSERT INTO app_metadata(key,value) VALUES('sku_manual_order',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(json.dumps(ids),))
+  self.sku_display_order=list(ids)
+  self.publish({'type':'sku_order_changed'})
  def sku_material_quantities(self,skus=None):
   """每个SKU数量为1；仅累计主BOM，Decimal保留路径连乘精度。"""
   from decimal import Decimal

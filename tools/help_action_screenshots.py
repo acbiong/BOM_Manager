@@ -120,6 +120,7 @@ def generate(out,main,materials,bom,svc):
     snap('sku_context',main,rect=rect)
     pos=main.table.visualItemRect(main.table.item(0,1)).center();sid=int(main.table.item(0,6).text());svc.set_sku_locked(sid,False)
     def menu_capture(menu,*args):
+        menu.setStyleSheet('QMenu {font-size:12px;} QMenu::item {padding:2px 12px;}')
         shown(menu)
         for text,key in [('复制BOM','sku_copy'),('锁定SKU','sku_lock'),('取消锁定','sku_unlock')]:
             matches=[a for a in menu.actions() if a.text()==text]

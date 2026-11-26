@@ -772,6 +772,18 @@ class MainWindow(ProjectManagement,QMainWindow):
    with self.svc.db.transaction():
     for sid in sids:self.svc.set_sku_locked(sid,locked)
   except Exception as error:show_operation_error(self,'锁定操作失败',error)
+ def move_sku(self,sid,direction):
+  visible=[r for r in range(self.table.rowCount()) if not self.table.isRowHidden(r)]
+  row=next((r for r in visible if int(self.table.item(r,6).text())==sid),None)
+  if row is None:return
+  index=visible.index(row);target=index+direction
+  if target<0 or target>=len(visible):return
+  ids=[int(self.table.item(r,6).text()) for r in range(self.table.rowCount())]
+  other=visible[target];ids[row],ids[other]=ids[other],ids[row]
+  try:self.svc.set_sku_order(ids)
+  except Exception as error:show_operation_error(self,'排序失败',error);return
+  self._sku_sort=None;self.table.horizontalHeader().setSortIndicatorShown(False)
+  self._sku_signature=None;self.refresh()
  def sku_context_menu(self,pos):
   row=self.table.rowAt(pos.y())
   if row<0:return
@@ -797,6 +809,9 @@ class MainWindow(ProjectManagement,QMainWindow):
   menu.addSeparator();copy_code=menu.addAction('复制SKU编码');copy_name=menu.addAction('复制SKU名称')
   copy_code.setEnabled(not multiple);copy_name.setEnabled(not multiple)
   menu.addSeparator();export_action=menu.addAction('导出BOM');purchase_action=menu.addAction('采购BOM导出')
+  menu.addSeparator();up=menu.addAction('向上移动');down=menu.addAction('向下移动')
+  visible=[r for r in range(self.table.rowCount()) if not self.table.isRowHidden(r)]
+  up.setEnabled(not multiple and row!=visible[0]);down.setEnabled(not multiple and row!=visible[-1])
   menu.addSeparator();delete=menu.addAction('删除SKU');delete.setEnabled(not locked and not multiple)
   action=menu.exec_(self.table.viewport().mapToGlobal(pos))
   if action is None or not action.isEnabled():return
@@ -818,6 +833,7 @@ class MainWindow(ProjectManagement,QMainWindow):
    else:
     try:self.export_sku_id(sid,purchase=action==purchase_action)
     except Exception as error:show_operation_error(self,'导出失败',error)
+  elif action in (up,down):self.move_sku(sid,-1 if action==up else 1)
   elif action==delete:self.delete_sku(sid)
  @operation('批量导出BOM')
  def export_sku_batch(self,sids,purchase=False):
