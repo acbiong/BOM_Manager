@@ -31,6 +31,26 @@ class BomColorTests(unittest.TestCase):
   self.main.close();self.main.deleteLater();self.app.sendPostedEvents(None,QEvent.DeferredDelete);self.db.close();self.tmp.cleanup()
  def save_window(self):
   with patch.object(QMessageBox,'information'):self.assertTrue(self.w.save())
+ def test_material_history_color_save_clear_and_mixed_edit_no_color_history(self):
+  from services import material_history as history
+  history.initialize(self.db)
+  self.w.load()
+  histories=list(self.db.conn.execute('SELECT * FROM material_histories'))
+  logs=list(self.db.conn.execute('SELECT * FROM change_logs'))
+  parent=self.w.root_item.child(0)
+  self.w.set_row_color([parent],'#102030');self.save_window();self.w.load()
+  self.assertEqual(colors(self.w.svc)[(self.r,self.p)],'#102030')
+  self.assertEqual(self.w.root_item.child(0).background(0).color().name(),'#102030')
+  self.assertEqual(list(self.db.conn.execute('SELECT * FROM material_histories')),histories)
+  self.assertEqual(list(self.db.conn.execute('SELECT * FROM change_logs')),logs)
+  parent=self.w.root_item.child(0);self.w.set_row_color([parent],'');self.save_window()
+  self.assertNotIn((self.r,self.p),colors(self.w.svc))
+  self.assertEqual(list(self.db.conn.execute('SELECT * FROM change_logs')),logs)
+  parent=self.w.root_item.child(0);self.w.set_row_color([parent],'#abcdef')
+  self.w.show_item_info(parent);self.w.fields['quantity'].setText('3')
+  self.save_window();self.assertEqual(colors(self.w.svc)[(self.r,self.p)],'#abcdef')
+  details='\n'.join(r[0] or '' for r in self.db.conn.execute('SELECT detail FROM change_logs'))
+  self.assertNotIn('#abcdef',details);self.assertNotIn('颜色',details)
  def test_five_subtle_gray_levels_end_in_transparency(self):
   from PyQt5.QtWidgets import QTreeWidgetItem
   node=self.w.root_item.child(0).child(0)

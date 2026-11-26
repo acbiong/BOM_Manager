@@ -250,6 +250,13 @@ def save(service, root, rows, edits, mode, versions_map):
             finally:
                 for name in ('_history_defer','_history_edits','_history_revision_approved'):
                     if hasattr(target,name):delattr(target,name)
+        # Presentation is local to the edited BOM, not part of material history
+        # signatures. Persist even when there is no structural/metadata change.
+        from services.bom_colors import save as save_colors,prune as prune_colors
+        save_colors(service,[(source_mapping.get(r.get('parent_material_id') or root,r.get('parent_material_id') or root),
+                              source_mapping.get(r['material_id'],r['material_id']),r['row_color'])
+                             for r in rows if 'row_color' in r])
+        prune_colors(service)
         compact_new_revisions(conn,original_keys,original_bindings,fork_mids,original_current)
         for target,mid,attrs in metadata_logs:
             detail=history.log_metadata_edit(target,mid,attrs)
