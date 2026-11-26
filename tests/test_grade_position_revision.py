@@ -28,3 +28,16 @@ class GradePositionRevisionTests(unittest.TestCase):
   self.assertEqual(self.other.material_snapshot(self.p)['version'],'100')
   rows=self.rows();rows[-1].update(quantity=9,position='P2',remark='备注')
   with self.assertRaises(ParentRevisionRequired):h.save(self.new,self.r,rows,edits,'fork')
+
+ def test_mp_flag_fork_and_sync_keep_material_and_parent_code_versions(self):
+  for mode,value in (('fork','P'),('sync','M')):
+   edits={self.c:{**self.new.material_snapshot(self.c),'mp_flag':value}}
+   self.assertFalse(h.collect_conflicts(self.new,self.r,self.rows(),edits,mode))
+   self.assertEqual(h.save(self.new,self.r,self.rows(),edits,mode),{})
+   self.assertEqual(self.new.material_snapshot(self.c)['mp_flag'],value)
+   for mid in (self.c,self.p):self.assertEqual(self.new.material_snapshot(mid)['version'],'100')
+   self.assertEqual(self.old.material_snapshot(self.c)['mp_flag'],'M')
+  self.assertEqual(self.other.material_snapshot(self.c)['mp_flag'],'M')
+  edits={self.c:{**self.new.material_snapshot(self.c),'mp_flag':'P'}}
+  rows=self.rows();rows[-1]['quantity']=9
+  with self.assertRaises(ParentRevisionRequired):h.save(self.new,self.r,rows,edits,'fork')
