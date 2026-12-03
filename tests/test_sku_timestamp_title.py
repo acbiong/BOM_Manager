@@ -100,7 +100,7 @@ class SkuTimestampTitleTests(unittest.TestCase):
                                        (mw.export_materials, 'PRJ 项目甲 物料库.xlsx')):
                 with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')) as dialog:
                     callback()
-                    self.assertEqual(Path(dialog.call_args.args[2]).name, filename)
+                    self.assertRegex(Path(dialog.call_args.args[2]).name, '^'+__import__('re').escape(Path(filename).stem)+r'_\d{8}_\d{4}\.xlsx$')
         finally:
             mw.close()
 

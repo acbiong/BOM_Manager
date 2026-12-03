@@ -25,7 +25,7 @@ class SkuListExportTests(unittest.TestCase):
     target=Path(tmp)/'chosen.xlsx'
     with patch('ui.main_window.QFileDialog.getSaveFileName',return_value=(str(target),'')) as choose,patch('ui.main_window.QMessageBox.information'):
      w.export_sku_list()
-     self.assertEqual(Path(choose.call_args.args[2]).name,'P01 项目名称 SKU清单.xlsx')
+     self.assertRegex(Path(choose.call_args.args[2]).name,r'^P01 项目名称 SKU清单_\d{8}_\d{4}\.xlsx$')
     with patch('ui.main_window.QFileDialog.getSaveFileName',return_value=('','')) as choose:
      w.export_sku_list();self.assertEqual(Path(choose.call_args.args[2]).parent,Path(tmp))
     whole=Path(tmp)/'all.xlsx';s.export_database(whole);a=load_workbook(target);b=load_workbook(whole)

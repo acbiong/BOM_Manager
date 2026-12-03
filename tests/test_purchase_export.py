@@ -97,7 +97,7 @@ class PurchaseExportTests(unittest.TestCase):
   with patch.object(QMessageBox,'information'):self.assertTrue(w.save())
   output=self.path/'窗口采购.xlsx'
   with patch.object(QFileDialog,'getSaveFileName',return_value=(str(output),'')) as choose,patch.object(QMessageBox,'information'):
-   w.export_purchase_bom();self.assertTrue(output.exists());self.assertIn('ROOT1 ROOT 采购BOM.xlsx',choose.call_args.args[2])
+   w.export_purchase_bom();self.assertTrue(output.exists());self.assertRegex(Path(choose.call_args.args[2]).name,r'^ROOT1 ROOT 采购BOM_\d{8}_\d{4}\.xlsx$')
  def test_sku_context_menu_and_cancel_export(self):
   self.main=MainWindow(self.s);output=self.path/'SKU采购.xlsx'
   def select_purchase(menu,*args):return next(a for a in menu.actions() if a.text()=='采购BOM导出')

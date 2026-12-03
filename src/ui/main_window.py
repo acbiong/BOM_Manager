@@ -353,7 +353,8 @@ def export_start_path(filename,service=None):
    try:
     cfg=config.load();cfg['database']['last_export_dir']=str(legacy);config.save(cfg);folder=Path(legacy)
    except (OSError,ValueError):pass
- return str((folder or config.base)/filename)
+ from ui.export_names import timestamped
+ return timestamped((folder or config.base)/filename)
 
 def remember_export_path(path,service=None):
  from ui.import_paths import local_import_path
@@ -841,6 +842,9 @@ class MainWindow(ProjectManagement,QMainWindow):
   folder=QFileDialog.getExistingDirectory(self,title+'：选择统一导出文件夹',str(Path(export_start_path('BOM.xlsx',self.svc)).parent))
   if not folder:return
   remember_export_path(Path(folder)/'BOM.xlsx',self.svc)
+  from ui.export_names import timestamped
+  from datetime import datetime
+  stamp=datetime.now().strftime('%Y%m%d_%H%M')
   success=[];failed=[]
   for sid in sids:
    checkpoint()
@@ -848,8 +852,8 @@ class MainWindow(ProjectManagement,QMainWindow):
    if row is None:failed.append(str(sid)+'：SKU已不存在');continue
    label=row['base_code']+row['version']+' '+row['name']+' 历史版本'+str(row['mirror_version'])
    filename=export_filename(label+(' 采购BOM' if purchase else ''))
-   path=Path(folder)/filename;number=2
-   while path.exists():path=Path(folder)/(Path(filename).stem+f' ({number}).xlsx');number+=1
+   path=Path(folder)/timestamped(filename,stamp);number=2
+   while path.exists():path=Path(folder)/timestamped(Path(filename).stem+f' ({number}).xlsx',stamp);number+=1
    try:
     self.export_sku_id(sid,purchase= purchase,destination=path,notify=False);success.append(path.name)
    except Exception as error:failed.append(label+'：'+str(error))

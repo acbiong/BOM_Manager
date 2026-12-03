@@ -45,7 +45,7 @@ class ExportSelectionTests(unittest.TestCase):
     try:
      with patch('ui.main_window.QSettings') as settings,patch.object(QFileDialog,'getSaveFileName',return_value=('','')) as chooser:
       settings.return_value.value.return_value=''
-      bom.export_bom();self.assertEqual(chooser.call_args.args[2],str(Path(tmp)/'BC-100 SKU名称.xlsx'))
-      materials.export_materials();self.assertEqual(chooser.call_args.args[2],str(Path(tmp)/'项目甲 物料库.xlsx'))
+      bom.export_bom();self.assertEqual(Path(chooser.call_args.args[2]).parent,Path(tmp));self.assertRegex(Path(chooser.call_args.args[2]).name,r'^BC-100 SKU名称_\d{8}_\d{4}\.xlsx$')
+      materials.export_materials();self.assertEqual(Path(chooser.call_args.args[2]).parent,Path(tmp));self.assertRegex(Path(chooser.call_args.args[2]).name,r'^项目甲 物料库_\d{8}_\d{4}\.xlsx$')
     finally:bom.close();materials.close()
    finally:db.close()

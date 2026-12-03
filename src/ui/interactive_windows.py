@@ -107,6 +107,10 @@ class QFileDialog(ResultWindow,QtFileDialog):
     def accept(self):
         from pathlib import Path
         paths=self.selectedFiles()
+        if getattr(self,'_timestamp_export',False) and paths:
+            from ui.export_names import timestamped
+            selected=timestamped(paths[0])
+            if selected!=paths[0]:self.selectFile(selected);paths=self.selectedFiles()
         confirm=(self.acceptMode()==self.AcceptSave and not self.testOption(self.DontConfirmOverwrite)
                  and paths and Path(paths[0]).is_file())
         if confirm:
@@ -121,6 +125,7 @@ class QFileDialog(ResultWindow,QtFileDialog):
         d.setOptions(options|d.DontUseNativeDialog)
         d.setFileMode(d.Directory if folder else d.AnyFile if save else d.ExistingFile)
         d.setAcceptMode(d.AcceptSave if save else d.AcceptOpen)
+        d._timestamp_export=save and '导出' in caption
         if initialFilter:d.selectNameFilter(initialFilter)
         # Qt/Linux does not reliably retain the constructor's filename after
         # switching file mode. Restore it explicitly after dialog setup.
