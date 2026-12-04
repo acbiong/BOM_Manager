@@ -1609,3 +1609,5 @@ Windows已通过共享目录直接运行脚本，初始化tools/vmware_guest_ini
 首轮Windows127步骤124通过：路径分隔符、/tmp临时目录、原生窗口异步定位3个夹具问题；修正保持断言，日志解码保留原始异常字节避免UnicodeDecodeError掩盖结果。Linux专项18通过；预验证preflight_20261204_150719自动快捷键启动成功，仍需确认最终结果。提交钩子已接Windows按需构建，报告test_reports/windows_vm，包package/windows_vm（忽略Git）。最终执行记录见finish_vmware.log。当前机器配置无需密码；旧english_marker不再使用；不修改用户业务数据库、不重建无关帮助截图。
 
 2026-12-04预验证补充：preflight_20261204_150719 Windows全量127/127步骤通过，EXE打包及自身冒烟通过，SHA256校验通过。此为未提交变更的预验证包，不作为正式发布；正式同提交双平台构建将由收尾完成。
+
+正式收尾首轮9a256d9/0.6.113：Linux742项通过，AppImage生成；在测试运行期间补充了新增tests/test_vmware_build.py的独立模块sys.path，提交时未包含此后续修正，Windows干净工作区门禁正确拒绝。未宣称该轮双平台完成。补充修正独立运行3项通过；第二轮收尾test_reports/finish_vmware_final.log为最终依据。
