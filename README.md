@@ -476,3 +476,30 @@ WSLg的xcb进度提示窗由应用定位并禁止抢占焦点，以避免桥接�
 “保存子BOM变更 — 物料历史版本”新增只读差异表，按子BOM路径显示变更类型、变更字段、原历史值和准备保存值。覆盖物料属性、子项增删及下层结构、数量、单位、位置、备注和替代料；新增/删除/修改颜色沿用BOM缓存样式。比较基准是当前SKU BOM实际绑定的原物料历史，不取资料库最新历史。历史编号和排列顺序本身不算内容差异；物料自身的上阶替代料关系不混入其子BOM。重复位置优先配对，替代料循环引用有保护。
 
 无实际差异、编辑后改回原值时直接保存，不弹物料历史提醒。保存前清理已经无变化的旧范围选择，避免旧选择触发重新确认或同步到其他BOM；真实变化仍保留原主料引用、锁定、并发检查及父项编码规则。取消保持未保存草稿和焦点，预览不写数据库。一次保存复用已生成的差异结果。
+
+## Linux宿主使用VMware自动构建Windows（2026-12-04）
+
+AI收尾脚本仍是唯一按需入口，不运行源码监控进程。Linux的提交后钩子在AppImage成功后调用`tools/vmware_build.py --if-running`：未配置或虚拟机关闭时明确跳过；已配置且运行时，执行Windows全量测试、单文件EXE打包和EXE冒烟测试。Windows失败时不会将整轮收尾标记成功。不会自动启动虚拟机，不修改业务数据库，也不自动推送Git。
+
+首次准备：
+
+1. Linux安装VMware Workstation、`xdotool`、ImageMagick（`import`命令），使用X11桌面。Windows 10/11 x64来宾安装VMware Tools、64位Python 3.12（含`py.exe`）及Git，登录Windows桌面，启用共享文件夹。
+2. 在宿主共享目录下创建`BOM_Automation`，将`tools/vmware_guest_build.ps1`复制为其中的`run.ps1`，将`tools/vmware_guest_init.ps1`复制到同一目录。在Windows中用PowerShell `-NoProfile -ExecutionPolicy Bypass -File`运行初始化脚本一次。它在当前用户开始菜单创建`BOM Windows Build.lnk`并注册Ctrl+Shift+F11，不创建桌面快捷方式、不装服务、不保存密码。取消初始化可删除该开始菜单项和共享目录的`initialized.json`。
+3. 宿主创建`~/.config/bom-vmware/config.json`（本机配置不要提交Git）：
+
+```json
+{
+  "vmx": "/home/yourname/vmware/Windows 10 x64/Windows 10 x64.vmx",
+  "host_share": "/home/yourname/Desktop/SHARE",
+  "window_title": "Windows 10 x64 - VMware Workstation",
+  "timeout": 3600
+}
+```
+
+4. 已提交源码时运行`python3 tools/vmware_build.py`可单独构建；日常继续运行`tools/finish_ai_change.sh --message-file <详细变更说明文件>`。在受限终端中须允许访问真实宿主桌面和VMware；沙箱可能错误报告没有运行的虚拟机。
+
+启动时重新查找、置顶并核对VMware焦点，失败时重试，确认后才发送快捷键。直接启动完整脚本，不逐字输入，不依赖跨系统剪贴板，也不输入任何受输入法影响的命令文字；人工输入文字时仍须先确认英文输入法。虚拟机应保持登录、桌面解锁、窗口可访问，启动阶段请避免同时操作来宾。运行期间不持续抢占焦点。宿主文件锁和来宾互斥锁防止重复构建。
+
+源码从已提交HEAD浅克隆（保留Git提交和远程地址），不复制宿主配置和业务数据库。来宾工作区为`%LOCALAPPDATA%\BOMBuild\runs\<任务>`，共享虚拟环境为`%LOCALAPPDATA%\BOMBuild\venv`。成功包与SHA256存放`package/`及`package/windows_vm/<任务>/`，报告和失败诊断存放`test_reports/windows_vm/<任务>/`。共享目录保留源码包、状态和日志以便诊断，按需清理已结束任务；超时不强杀来宾进程，重新构建前应先确认旧任务已结束，避免并行污染。
+
+Windows10实际验证不等同于Windows11实机验收。未配置签名证书时，EXE沿用现有未签名发布策略。

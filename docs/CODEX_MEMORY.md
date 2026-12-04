@@ -1587,3 +1587,25 @@ mp_flag加入attribute_conflicts的编码升版例外，单独修改P/M不要求
 ## 2026-12-03：所有导出文件名追加分钟时间戳
 
 UI统一export_start_path添加本机时间_YYYYMMDD_HHMM，覆盖BOM、采购BOM、子树、SKU清单、资料库、物料库及模板；导出文件选择器确认时补齐/刷新手动改名后的尾缀，先处理最终名称再检查覆盖。数据库新建不受影响。批量导出一次取时间，同名编号置于时间戳前，目录记忆不变。底层服务指定路径接口仍精确写入调用方路径，便于内部测试/临时文件。新增命名、重复尾缀、人工改名校验，相关7项通过。帮助说明同步，布局不变复用截图，业务数据库不修改。收尾见finish_export_timestamps.log。
+
+## 2026-12-03 晚：VMware Windows自动编译未完成，用户关机暂停
+
+用户授权完成自动化：虚拟机开启时按需编译Windows EXE、测试并归档；选择由AI通过Windows桌面初始化，不提供密码。最新强调：每次输入前必须确认英文输入法，无法确认不得输入。用户因关机明确暂停，本轮不执行收尾/提交/打包。
+
+已确认：vmrun必须在宿主正常环境运行（沙箱错误显示0台）；Windows 10 x64运行、Tools running，VMX=/home/biong/vmware/Windows 10 x64/Windows 10 x64.vmx，8核16GB。共享宿主/home/biong/Desktop/SHARE，对应Windows \\vmware-host\Shared Folders\SHARE。Windows登录biong、Python312和Git已装、C盘剩余约51GB。只读probe.ps1成功，输出共享BOM_Automation/probe.txt。无需改业务数据库。
+
+未跟踪实现草稿：tools/vmware_build.py（宿主控制、浅克隆HEAD打包源码、GUI启动、状态校验与归档），tools/vmware_guest_build.ps1（一次性Windows本地venv、完整build_windows.py、报告及EXE回传）。尚未测试完成、不应视为可用；未接入post-commit，未提交。机器配置~/.config/bom-vmware/config.json已写，不含密码，但guest_share字符串被过度转义（需改成真实UNC双前导反斜杠、路径分隔单反斜杠）。共享BOM_Automation下保留probe、run.ps1、request.json、首轮源码任务。
+
+首次自动调用日志test_reports/windows_vm_first.log，任务20261203_192715_7b2fc0f0e1c0超时：Windows运行框仍是中文输入法，命令被输入法破坏，worker未启动，无status.json、无编译。宿主进程session60146已退出(exit1)，没有启动Windows构建。用户关机前只保存进度。
+
+GUI经验：实际VMware窗口标题Windows 10 x64 - VMware Workstation，本会话XID 0xae00007（重启后重新查）。search --onlyvisible误抓托盘；xwininfo -root -tree可定位。每次操作须先激活VMware、鼠标移到来宾范围并单击，以免输入落入宿主终端。xdotool type会丢字，逐字符keydown、等80ms、keyup、等80ms已成功运行probe。clipboard粘贴曾拿到来宾旧剪贴板，不能依赖。ctrl+g在已抓取时会输入^G，不应盲用。运行框输入法独立于PowerShell；必须先切换英文并截图确认。最后只是尝试切换后截图/tmp/bom-english-check.png，尚未检查；不要在未确认时输入。此前一次错误焦点把powershell命令发入另一个宿主Codex终端，不能再使用未验证焦点的全局键入。
+
+下一步：重新检查VM、英文输入状态，修正配置/启动前置条件，实际跑Windows编译和全量测试，修复跨平台问题；完善自动化失败归档、超时、任务互斥、退出状态与产物提交一致性测试；仅VM运行且已登录才触发，无常驻监控。完成后接收尾postcommit（Linux AppImage成功后调用--if-running），更新README/审计，正常测试/升版/提交/双平台打包及归档。现有最新提交7b2fc0f，版本0.6.112。
+
+## 2026-12-04：继续VMware初始化与焦点恢复
+
+Windows已通过共享目录直接运行脚本，初始化tools/vmware_guest_init.ps1在用户开始菜单注册Ctrl+Shift+F11（不是桌面快捷方式），共享initialized.json证实成功。桌面长命令/跨系统剪贴板不可靠，已取消逐字输入，使用快捷键执行完整run.ps1；窗口失焦重新查找、windowmap/windowactivate/windowraise、核对getactivewindow。鼠标移动后等待0.4s再点击，避免来宾鼠标位置尚未同步；权限提示可能抢回宿主焦点，因此相关动作同一调用完成。只有发生文字输入时才需先确认英文输入法，当前自动化不输入文字。
+
+首轮Windows127步骤124通过：路径分隔符、/tmp临时目录、原生窗口异步定位3个夹具问题；修正保持断言，日志解码保留原始异常字节避免UnicodeDecodeError掩盖结果。Linux专项18通过；预验证preflight_20261204_150719自动快捷键启动成功，仍需确认最终结果。提交钩子已接Windows按需构建，报告test_reports/windows_vm，包package/windows_vm（忽略Git）。最终执行记录见finish_vmware.log。当前机器配置无需密码；旧english_marker不再使用；不修改用户业务数据库、不重建无关帮助截图。
+
+2026-12-04预验证补充：preflight_20261204_150719 Windows全量127/127步骤通过，EXE打包及自身冒烟通过，SHA256校验通过。此为未提交变更的预验证包，不作为正式发布；正式同提交双平台构建将由收尾完成。

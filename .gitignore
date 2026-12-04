@@ -32,3 +32,6 @@ AppDir/
 
 # Windows单文件发布产物
 package/*.exe
+
+# VMware构建按提交归档的副本
+package/windows_vm/

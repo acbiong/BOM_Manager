@@ -65,4 +65,4 @@ class BomImportPathTests(unittest.TestCase):
      seen.extend(dialog.selectedFiles());dialog.reject()
   QTimer.singleShot(200,inspect)
   result=QFileDialog.getOpenFileName(None,'导入BOM',str(self.file),'Excel (*.xlsx)')
-  self.assertEqual(result[0],'');self.assertEqual(seen,[str(self.file)])
+  self.assertEqual(result[0],'');self.assertEqual([Path(p) for p in seen],[self.file])

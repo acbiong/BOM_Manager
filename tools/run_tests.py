@@ -54,6 +54,11 @@ with report.open('w',encoding='utf-8') as output:
         output.write('\nCOMPILE_OK\n')
     except Exception as exc:
         output.write(str(exc));failed=True
-print(report.read_text(encoding='utf-8'))
+# Native Qt/Windows tools can mix locale-encoded diagnostics with Python UTF-8.
+# Preserve undecodable bytes visibly, rather than masking actual test results
+# with a UnicodeDecodeError while printing the report.
+text=report.read_bytes().decode('utf-8',errors='backslashreplace')
+report.write_text(text,encoding='utf-8')
+print(text)
 print('报告：',report)
 raise SystemExit(1 if failed else 0)

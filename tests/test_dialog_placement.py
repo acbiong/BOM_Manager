@@ -39,10 +39,10 @@ class DialogPlacementTests(unittest.TestCase):
   for dialog in (QProgressDialog('正在导入物料','取消',0,100,parent),QMessageBox(parent),QInputDialog(parent)):
    self.track(dialog);dialog.setWindowTitle('定位验证');dialog.resize(250,140);dialog.move(0,0)
    key=self.memory.key(dialog);stale=self.memory.geometry(dialog);self.memory.values[key]=stale
-   dialog.show();self.app.processEvents();self.assert_centered(dialog)
+   dialog.show();QTest.qWait(180);self.assert_centered(dialog)
    if isinstance(dialog,QProgressDialog):
-    dialog.setLabelText('正在保存较长的BOM资料，请稍候……'*4);self.app.processEvents();self.assert_centered(dialog)
-   dialog.hide();dialog.move(0,0);dialog.show();self.app.processEvents();self.assert_centered(dialog)
+    dialog.setLabelText('正在保存较长的BOM资料，请稍候……'*4);QTest.qWait(180);self.assert_centered(dialog)
+   dialog.hide();dialog.move(0,0);dialog.show();QTest.qWait(180);self.assert_centered(dialog)
    dialog.close();self.assertEqual(self.memory.values[key],stale);self.assertNotIn(key,self.memory.pending)
  def test_parent_screen_wins_over_cursor_and_supports_negative_origin(self):
   parent=self.track(QWidget());parent.show();self.app.processEvents()
@@ -60,7 +60,7 @@ class DialogPlacementTests(unittest.TestCase):
   for corrupt in (False,True):
    dialog=self.track(QDialog());dialog.setWindowTitle('业务窗口'+str(corrupt));dialog.resize(320,180)
    if corrupt:self.memory.values[self.memory.key(dialog)]='invalid'
-   dialog.show();self.app.processEvents();self.assert_centered(dialog)
+   dialog.show();QTest.qWait(180);self.assert_centered(dialog)
    dialog.resize(420,220);dialog.move(35,60);self.app.processEvents();dialog.close()
    reopened=self.track(QDialog());reopened.setWindowTitle(dialog.windowTitle());reopened.show();self.app.processEvents()
    self.assertEqual(reopened.size(),dialog.size());self.assertEqual(reopened.pos(),dialog.pos());reopened.close()
